@@ -1,21 +1,16 @@
 # team_feelings
 Ressenti de l'équipe après un sprint
 
-## Développement avec Spec Kit
+## Développement avec OpenSpec
 
-Ce dépôt utilise la méthode [Spec Kit](https://github.com/github/spec-kit) (Spec-Driven Development), intégrée à Claude Code.
+Ce dépôt utilise [OpenSpec](https://github.com/Fission-AI/OpenSpec) (développement piloté par les specs), intégré à Claude Code. Les artefacts sont rédigés en français (voir `openspec/config.yaml`).
 
-Workflow (skills Claude Code, dans `.claude/skills/`) :
+Workflow (skills Claude Code, dans `.agents/skills/`, liés depuis `.claude/skills/`) :
 
-1. `/speckit-constitution` — définir les principes du projet (`.specify/memory/constitution.md`)
-2. `/speckit-specify` — décrire la fonctionnalité (le *quoi* et le *pourquoi*)
-3. `/speckit-clarify` *(optionnel)* — lever les ambiguïtés de la spec
-4. `/speckit-plan` — plan technique (stack, architecture)
-5. `/speckit-checklist` *(optionnel)* — checklists qualité
-6. `/speckit-tasks` — découper en tâches
-7. `/speckit-analyze` *(optionnel)* — vérifier la cohérence spec / plan / tâches
-8. `/speckit-implement` — implémenter
+1. `/openspec-explore` *(optionnel)* — explorer une idée avant de s'engager
+2. `/openspec-propose "mon idée"` — créer un changement : proposition, design, tâches et deltas de specs dans `openspec/changes/<nom>/`
+3. `/openspec-update-change` — ajuster le changement si besoin
+4. `/openspec-apply-change` — implémenter les tâches
+5. `/openspec-archive-change` — archiver le changement terminé et fusionner ses specs dans `openspec/specs/`
 
-Les specs sont générées dans `specs/<numéro>-<fonctionnalité>/`.
-
-Pour mettre à jour la CLI : `uv tool install specify-cli --force --from git+https://github.com/github/spec-kit.git`
+Installation de la CLI : `npm install -g @fission-ai/openspec@latest` (commandes utiles : `openspec list`, `openspec show`, `openspec validate`).
