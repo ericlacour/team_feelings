@@ -41,6 +41,7 @@ Le système SHALL demander à la connexion si la personne est membre ou animateu
 #### Scenario: Connexion en tant qu'animateur
 - **WHEN** l'utilisateur se connecte en cochant « Je suis l'animateur »
 - **THEN** il accède aux actions réservées à l'animateur
+- **AND** il accède aussi à la saisie de son ressenti
 
 #### Scenario: Connexion en tant que membre
 - **WHEN** l'utilisateur se connecte sans cocher « Je suis l'animateur »

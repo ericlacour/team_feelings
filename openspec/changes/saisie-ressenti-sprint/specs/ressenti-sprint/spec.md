@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Permettre à chaque membre de l'équipe d'exprimer son ressenti sur le sprint en cours par une note sur l'échelle de l'équipe, et de la corriger tant qu'il le souhaite.
+Permettre à chaque personne de l'équipe, membre ou animateur, d'exprimer son ressenti sur le sprint en cours par une note sur l'échelle de l'équipe, et de la corriger tant qu'il le souhaite.
 
 ## ADDED Requirements
 
@@ -61,9 +61,10 @@ Le système MUST NOT permettre de saisir un ressenti tant que l'animateur n'a ou
 - **THEN** un message indique qu'aucun sprint n'est ouvert et qu'il faut attendre l'animateur
 - **AND** aucune note ne peut être saisie
 
-### Requirement: Saisie réservée aux membres
-Le système SHALL réserver la saisie d'un ressenti au rôle membre. Une personne connectée en tant qu'animateur MUST NOT pouvoir saisir de ressenti.
+### Requirement: Saisie ouverte à l'animateur
+Le système SHALL permettre à une personne connectée en tant qu'animateur de saisir son propre ressenti, avec les mêmes règles qu'un membre.
 
-#### Scenario: Animateur connecté
-- **WHEN** l'animateur est connecté
-- **THEN** aucune saisie de ressenti ne lui est proposée
+#### Scenario: Animateur qui note le sprint
+- **GIVEN** l'animateur « Carole » est connecté et le sprint en cours est « Sprint 12 »
+- **WHEN** il choisit la note 3 et valide
+- **THEN** le ressenti « 3 sur 5 » de « Carole » est enregistré pour le « Sprint 12 »
