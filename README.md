@@ -11,7 +11,13 @@ En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et not
 python3 -m http.server 8000 -d web
 ```
 
-puis ouvrir http://localhost:8000 (ou `npm start`).
+Sous Windows, utiliser `py` à la place de `python3` :
+
+```bash
+py -m http.server 8000 -d web
+```
+
+puis ouvrir http://localhost:8000. Sans Python, `npx serve web -l 8000` fonctionne aussi.
 
 **Lancer les tests** de la couche données (Node 18 ou plus, aucune dépendance) :
 
@@ -19,9 +25,25 @@ puis ouvrir http://localhost:8000 (ou `npm start`).
 npm test
 ```
 
+**Lancer le parcours complet dans un navigateur** (Playwright, 27 vérifications des scénarios d'interface). Préparation, une seule fois :
+
+```bash
+npm install
+```
+
+```bash
+npx playwright install chromium
+```
+
+Puis :
+
+```bash
+npm run test:e2e
+```
+
 > ⚠️ Prototype : les données sont enregistrées uniquement dans le navigateur (`localStorage`). Elles ne sont pas partagées entre postes et disparaissent si on efface les données du site. La persistance partagée arrivera avec la stack Angular / Java / PostgreSQL (voir `openspec/changes/saisie-ressenti-sprint/design.md`).
 
-Structure : `web/store.js` (données, seul module à remplacer lors de la migration), `web/app.js` (interface), `web/style.css` (charte graphique, variables CSS), `tests/` (tests `node --test`).
+Structure : `web/store.js` (données, seul module à remplacer lors de la migration), `web/app.js` (interface), `web/style.css` (charte graphique, variables CSS), `tests/` (tests `node --test` de la couche données, et `tests/e2e/` pour le parcours navigateur).
 
 ## Développement avec OpenSpec
 

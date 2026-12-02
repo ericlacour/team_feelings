@@ -6,9 +6,13 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "start": "python3 -m http.server 8000 -d web"
+    "start": "python3 -m http.server 8000 -d web",
+    "test:e2e": "node tests/e2e/parcours.mjs"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

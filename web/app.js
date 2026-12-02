@@ -114,6 +114,9 @@ function render() {
   // Sprint en cours et ressenti (tous les rôles)
   $('titre-ressenti').textContent = sprint ? sprint.label : 'Aucun sprint';
   $('aucun-sprint').hidden = Boolean(sprint);
+  $('aucun-sprint').textContent = isAnimator
+    ? "Aucun sprint n'est ouvert pour le moment. Ouvrez un sprint dans le bloc Pilotage ci-dessus."
+    : "Aucun sprint n'est ouvert pour le moment. Attendez que l'animateur ouvre le sprint.";
   $('form-ressenti').hidden = !sprint;
 
   const comment = sprint ? sprint.comment : '';
