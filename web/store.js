@@ -1,0 +1,178 @@
+// Couche données — voir design.md, décisions D2 et D3.
+// Toutes les opérations sont asynchrones pour préfigurer le futur webservice Java :
+// seul ce module changera lors de la migration (appels HTTP au lieu de localStorage).
+
+export const DATA_KEY = 'team_feelings.v1';
+export const SCALE_MIN = 3;
+export const SCALE_MAX = 10;
+export const DEFAULT_SCALE = 5;
+export const SPRINT_LABEL_MAX = 30;
+export const COMMENT_MAX = 200;
+
+/** Clé de comparaison : sans espaces en début/fin et sans tenir compte de la casse. */
+export function normalize(value) {
+  return String(value ?? '').trim().toLocaleLowerCase('fr');
+}
+
+function clean(value) {
+  return String(value ?? '').trim();
+}
+
+/** Erreur métier : son message est destiné à être affiché tel quel. */
+export class StoreError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'StoreError';
+  }
+}
+
+/** Stockage en mémoire, compatible avec l'interface de localStorage (utile pour les tests). */
+export function createMemoryStorage() {
+  const items = new Map();
+  return {
+    getItem: (key) => (items.has(key) ? items.get(key) : null),
+    setItem: (key, value) => { items.set(key, String(value)); },
+    removeItem: (key) => { items.delete(key); },
+  };
+}
+
+/**
+ * @param {{getItem(k:string):string|null, setItem(k:string,v:string):void}} storage
+ * @param {{now?: () => Date}} [options]
+ */
+export function createStore(storage, { now = () => new Date() } = {}) {
+  function load() {
+    const raw = storage.getItem(DATA_KEY);
+    if (!raw) return { teams: {} };
+    try {
+      const data = JSON.parse(raw);
+      return data && typeof data.teams === 'object' ? data : { teams: {} };
+    } catch {
+      return { teams: {} };
+    }
+  }
+
+  function save(data) {
+    storage.setItem(DATA_KEY, JSON.stringify(data));
+  }
+
+  function findTeam(data, teamName) {
+    const team = data.teams[normalize(teamName)];
+    if (!team) throw new StoreError(`L'équipe « ${clean(teamName)} » n'existe pas.`);
+    return team;
+  }
+
+  function findSprint(team, sprintLabel) {
+    const sprint = team.sprints[normalize(sprintLabel)];
+    if (!sprint) throw new StoreError(`Le sprint « ${clean(sprintLabel)} » n'existe pas.`);
+    return sprint;
+  }
+
+  function teamView(team) {
+    return { name: team.name, scale: team.scale };
+  }
+
+  return {
+    /** Rejoint une équipe, en la créant (échelle par défaut) si elle n'existe pas. */
+    async joinTeam(teamName) {
+      const name = clean(teamName);
+      if (!name) throw new StoreError("Le nom d'équipe est obligatoire.");
+      const data = load();
+      const key = normalize(name);
+      if (!data.teams[key]) {
+        data.teams[key] = { name, scale: DEFAULT_SCALE, currentSprint: null, sprints: {} };
+        save(data);
+      }
+      return teamView(data.teams[key]);
+    },
+
+    /** Règle la note maximale de l'échelle de l'équipe (entier entre 3 et 10). */
+    async setScale(teamName, max) {
+      const value = typeof max === 'string' && max.trim() !== '' ? Number(max) : max;
+      if (!Number.isInteger(value) || value < SCALE_MIN || value > SCALE_MAX) {
+        throw new StoreError(`L'échelle doit être un nombre entier compris entre ${SCALE_MIN} et ${SCALE_MAX}.`);
+      }
+      const data = load();
+      const team = findTeam(data, teamName);
+      team.scale = value;
+      save(data);
+      return teamView(team);
+    },
+
+    /** Ouvre un sprint (ou rouvre un sprint existant de même libellé) et en fait le sprint en cours. */
+    async openSprint(teamName, label) {
+      const cleanLabel = clean(label);
+      if (!cleanLabel) throw new StoreError('Le libellé du sprint est obligatoire.');
+      if (cleanLabel.length > SPRINT_LABEL_MAX) {
+        throw new StoreError(`Le libellé du sprint ne doit pas dépasser ${SPRINT_LABEL_MAX} caractères.`);
+      }
+      const data = load();
+      const team = findTeam(data, teamName);
+      const key = normalize(cleanLabel);
+      if (!team.sprints[key]) {
+        team.sprints[key] = { label: cleanLabel, comment: '', feelings: {} };
+      }
+      team.currentSprint = key;
+      save(data);
+      return { label: team.sprints[key].label };
+    },
+
+    /** Enregistre le commentaire global d'un sprint (texte vide = commentaire effacé). */
+    async setComment(teamName, sprintLabel, text) {
+      const comment = String(text ?? '').trim();
+      if (comment.length > COMMENT_MAX) {
+        throw new StoreError(`Le commentaire ne doit pas dépasser ${COMMENT_MAX} caractères.`);
+      }
+      const data = load();
+      const team = findTeam(data, teamName);
+      const sprint = findSprint(team, sprintLabel);
+      sprint.comment = comment;
+      save(data);
+      return { label: sprint.label, comment: sprint.comment };
+    },
+
+    /** Enregistre le ressenti d'un pseudo pour un sprint ; remplace sa saisie précédente. */
+    async saveFeeling(teamName, sprintLabel, pseudo, note) {
+      const cleanPseudo = clean(pseudo);
+      if (!cleanPseudo) throw new StoreError('Le pseudo est obligatoire.');
+      const data = load();
+      const team = findTeam(data, teamName);
+      if (!team.currentSprint) {
+        throw new StoreError("Aucun sprint n'est ouvert : attendez que l'animateur ouvre le sprint.");
+      }
+      const sprint = findSprint(team, sprintLabel);
+      const value = typeof note === 'string' && note.trim() !== '' ? Number(note) : note;
+      if (value === undefined || value === null || value === '') {
+        throw new StoreError('Choisissez une note avant de valider.');
+      }
+      if (!Number.isInteger(value) || value < 1 || value > team.scale) {
+        throw new StoreError(`La note doit être un nombre entier compris entre 1 et ${team.scale}.`);
+      }
+      const feeling = { pseudo: cleanPseudo, note: value, scale: team.scale, updatedAt: now().toISOString() };
+      sprint.feelings[normalize(cleanPseudo)] = feeling;
+      save(data);
+      return { ...feeling };
+    },
+
+    /**
+     * État de l'équipe vu par un pseudo : échelle, sprint en cours, commentaire
+     * et uniquement le ressenti de ce pseudo (jamais celui des autres).
+     */
+    async getTeamState(teamName, pseudo) {
+      const data = load();
+      const team = findTeam(data, teamName);
+      const sprint = team.currentSprint ? team.sprints[team.currentSprint] : null;
+      const mine = sprint ? sprint.feelings[normalize(pseudo)] : undefined;
+      return {
+        ...teamView(team),
+        sprint: sprint
+          ? {
+              label: sprint.label,
+              comment: sprint.comment,
+              myFeeling: mine ? { note: mine.note, scale: mine.scale, updatedAt: mine.updatedAt } : null,
+            }
+          : null,
+      };
+    },
+  };
+}

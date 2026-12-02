@@ -1,0 +1,230 @@
+// Parcours complet dans un vrai navigateur (tâche 6.2 du change saisie-ressenti-sprint).
+// Rejoue les scénarios d'interface des specs connexion, pilotage-sprint et ressenti-sprint.
+//
+// Prérequis (une seule fois) :  npm install  puis  npx playwright install chromium
+// Lancement :                   npm run test:e2e
+// Captures d'écran (option) :   npm run test:e2e -- --captures dossier/de/sortie
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const WEB_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
+const capturesIndex = process.argv.indexOf('--captures');
+const CAPTURES = capturesIndex > -1 ? process.argv[capturesIndex + 1] : null;
+
+// Petit serveur statique, pour ne dépendre ni de Python ni d'un autre outil.
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+  const file = join(WEB_DIR, path || 'index.html');
+  if (!file.startsWith(WEB_DIR)) { res.writeHead(403).end(); return; }
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const URL_APP = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+// Google Fonts bloqué pour un test indépendant du réseau (la page bascule sur la police système).
+await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+
+const results = [];
+const check = (label, condition) => results.push({ label, ok: Boolean(condition) });
+const text = async (sel) => (await page.textContent(sel)).trim();
+const shot = async (name, options = {}) => { if (CAPTURES) await page.screenshot({ path: join(CAPTURES, name), ...options }); };
+const login = async (pseudo, team, animator = false) => {
+  await page.fill('#connexion-pseudo', pseudo);
+  await page.fill('#connexion-equipe', team);
+  await page.setChecked('#connexion-animateur', animator);
+  await page.click('#form-connexion button');
+};
+
+try {
+  await page.goto(URL_APP);
+
+  // --- connexion ---
+  await page.click('#form-connexion button');
+  check('connexion : pseudo vide refusé', (await text('#connexion-message')) === 'Le pseudo est obligatoire.');
+  await page.fill('#connexion-pseudo', 'Carole');
+  await page.click('#form-connexion button');
+  check("connexion : équipe vide refusée", (await text('#connexion-message')) === "Le nom d'équipe est obligatoire.");
+  await shot('1-connexion.png');
+
+  await login('Carole', 'Licorne', true);
+  check('rôle animateur : bloc Pilotage visible', await page.isVisible('#bloc-pilotage'));
+  check('nouvelle équipe : échelle par défaut 5', (await page.inputValue('#echelle-valeur')) === '5');
+  check('sans sprint : message adressé à l\'animateur', (await text('#aucun-sprint')).includes('Ouvrez un sprint'));
+  check('sans sprint : commentaire indisponible', await page.isDisabled('#commentaire-bouton'));
+
+  // --- pilotage-sprint ---
+  await page.fill('#echelle-valeur', '11');
+  await page.click('#form-echelle button');
+  check('échelle 11 refusée', (await text('#pilotage-message')).includes('entre 3 et 10'));
+  await page.fill('#echelle-valeur', '7');
+  await page.click('#form-echelle button');
+  check('échelle 7 enregistrée', (await text('#pilotage-message')).includes('de 1 à 7'));
+  await page.click('#form-sprint button');
+  check('libellé de sprint vide refusé', (await text('#pilotage-message')).includes('obligatoire'));
+  await page.fill('#sprint-libelle', 'Sprint 1');
+  await page.click('#form-sprint button');
+  check('sprint ouvert et affiché', (await text('#titre-ressenti')) === 'Sprint 1');
+  check('notes de 1 à 7 proposées', (await page.locator('#ressenti-notes input').count()) === 7);
+  await page.fill('#commentaire-texte', 'Bonne livraison malgré les absences');
+  await page.click('#commentaire-bouton');
+  check('commentaire enregistré', (await text('#pilotage-message')).includes('enregistré'));
+
+  // --- ressenti-sprint (animateur) ---
+  await page.click('#form-ressenti button');
+  check('validation sans note refusée', (await text('#ressenti-message')).includes('Choisissez une note'));
+  await page.click('label[for="note-3"]');
+  await page.click('#form-ressenti button');
+  check('l\'animateur note 3 sur 7', (await text('#ressenti-actuel')) === 'Votre note actuelle : 3 sur 7');
+  await shot('2-animateur.png', { fullPage: true });
+
+  await page.reload();
+  check('session conservée au rechargement', (await text('#equipe-pseudo')) === 'Carole' && await page.isVisible('#bloc-pilotage'));
+  await page.click('#bouton-deconnexion');
+  check('déconnexion : retour au formulaire', await page.isVisible('#vue-connexion'));
+
+  // --- membre ---
+  await login('Alice', '  licorne ');
+  check('membre : rejoint l\'équipe existante malgré la casse', (await text('#equipe-nom')) === 'Équipe Licorne');
+  check('membre : pas de bloc Pilotage', !(await page.isVisible('#bloc-pilotage')));
+  check('membre : commentaire en lecture seule', (await text('#commentaire-lecture-texte')) === 'Bonne livraison malgré les absences');
+  check('membre : note de Carole invisible', !(await page.isVisible('#ressenti-actuel')));
+  await page.click('label[for="note-2"]');
+  await page.click('#form-ressenti button');
+  await page.click('label[for="note-6"]');
+  await page.click('#form-ressenti button');
+  check('membre : la nouvelle note remplace l\'ancienne (2 → 6)', (await text('#ressenti-actuel')) === 'Votre note actuelle : 6 sur 7');
+  check('membre : sa note est présélectionnée', await page.isChecked('#note-6'));
+  await shot('3-membre.png', { fullPage: true });
+  await page.click('#bouton-deconnexion');
+
+  // --- changement d'échelle après saisies ---
+  await login('Carole', 'Licorne', true);
+  await page.fill('#echelle-valeur', '10');
+  await page.click('#form-echelle button');
+  check('échelle 10 : notes de 1 à 10 proposées', (await page.locator('#ressenti-notes input').count()) === 10);
+  check('échelle 10 : la note de l\'animateur reste 3 sur 7', (await text('#ressenti-actuel')) === 'Votre note actuelle : 3 sur 7');
+  await page.click('#bouton-deconnexion');
+  await login('ALICE', 'Licorne');
+  check('échelle 10 : la note du membre reste 6 sur 7', (await text('#ressenti-actuel')) === 'Votre note actuelle : 6 sur 7');
+
+  // --- limites de longueur (pilotage-sprint) et non-défilement (ressenti-sprint) ---
+  const COMMENT_200 = 'Sprint réussi : objectif atteint et démo appréciée par les métiers. Vigilance : deux absences '
+    + 'et une dépendance livrée tard. Bravo pour l\'entraide ! On garde ce rythme au prochain sprint, merci à tous';
+  const inViewport = (selector) => page.evaluate((sel) => {
+    const elements = [...document.querySelectorAll(sel)].filter((e) => e.offsetParent !== null);
+    return elements.length > 0 && elements.every((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= window.innerHeight;
+    });
+  }, selector);
+  // mode : 'animateur-portable' (commentaire dans le Pilotage), 'animateur-telephone' ou 'membre'
+  const sprintVisible = async (label, mode) => {
+    const withPilotage = mode === 'animateur-portable';
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const parts = ['#titre-ressenti', '#ressenti-notes label', '#form-ressenti button'];
+    if (mode === 'membre') parts.push('#commentaire-lecture');
+    if (withPilotage) parts.push('#commentaire-texte');
+    if (withPilotage) parts.push('#bloc-pilotage');
+    const missing = [];
+    for (const sel of parts) if (!(await inViewport(sel))) missing.push(sel);
+    check(`${label}${missing.length ? ` (hors écran : ${missing.join(', ')})` : ''}`, missing.length === 0);
+  };
+
+  await page.click('#bouton-deconnexion');
+  await page.setViewportSize({ width: 1366, height: 600 });
+  await login('Carole', 'Licorne', true);
+  await page.locator('#sprint-libelle').pressSequentially('L'.repeat(40));
+  check('libellé : la saisie s\'arrête à 30 caractères', (await page.inputValue('#sprint-libelle')).length === 30);
+  await page.fill('#sprint-libelle', 'Sprint 2 - revue et démo PI4');
+  await page.click('#form-sprint button');
+  check('libellé de 28 caractères accepté', (await text('#titre-ressenti')) === 'Sprint 2 - revue et démo PI4');
+  await page.locator('#commentaire-texte').pressSequentially('c'.repeat(250));
+  check('commentaire : la saisie s\'arrête à 200 caractères', (await page.inputValue('#commentaire-texte')).length === 200);
+  check('compteur : 0 caractère restant', (await text('#commentaire-compteur')) === '0 caractère restant');
+  await page.fill('#commentaire-texte', 'c'.repeat(150));
+  check('compteur : 50 caractères restants après 150', (await text('#commentaire-compteur')) === '50 caractères restants');
+  await page.fill('#commentaire-texte', COMMENT_200);
+  await page.click('#commentaire-bouton');
+  check('commentaire de 200 caractères enregistré', (await text('#pilotage-message')).includes('enregistré') && COMMENT_200.length === 200);
+  await page.reload();
+  check('compteur juste au chargement d\'un commentaire existant', (await text('#commentaire-compteur')) === '0 caractère restant');
+  await sprintVisible('portable 1366×600, animateur : sprint, notes, bouton et Pilotage sans défilement', 'animateur-portable');
+  await page.click('label[for="note-8"]');
+  await page.click('#form-ressenti button');
+  await sprintVisible('portable 1366×600, animateur : toujours sans défilement après validation', 'animateur-portable');
+  // Messages de confirmation affichés (Pilotage et ressenti) : aucun défilement vertical
+  await page.fill('#echelle-valeur', '10');
+  await page.click('#form-echelle button');
+  await page.fill('#sprint-libelle', 'Sprint 2 - revue et démo PI4');
+  await page.click('#form-sprint button');
+  await page.fill('#commentaire-texte', COMMENT_200);
+  await page.click('#commentaire-bouton');
+  await page.click('label[for="note-8"]');
+  await page.click('#form-ressenti button');
+  const mesures = await page.evaluate(() => ({
+    // hauteur réelle du contenu (le body a une hauteur minimale de 100vh, scrollHeight vaut donc au moins l'écran)
+    page: Math.ceil(document.querySelector('.page').getBoundingClientRect().bottom),
+    defilement: document.documentElement.scrollHeight > window.innerHeight,
+    ecran: window.innerHeight,
+    pilotage: Math.round(document.getElementById('bloc-pilotage').getBoundingClientRect().height),
+    messages: ['pilotage-message', 'ressenti-message']
+      .filter((id) => document.getElementById(id).textContent.trim()).length,
+  }));
+  check(`portable 1366×600, messages affichés : aucun défilement (contenu ${mesures.page} px sur ${mesures.ecran}, Pilotage ${mesures.pilotage} px, ${mesures.messages} messages)`,
+    mesures.messages === 2 && mesures.page <= mesures.ecran && !mesures.defilement);
+  await shot('4-animateur-portable.png');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const order = await page.evaluate(() => document.getElementById('bloc-ressenti').getBoundingClientRect().top
+    < document.getElementById('bloc-pilotage').getBoundingClientRect().top);
+  check('téléphone, animateur : sprint en cours avant le Pilotage', order);
+  await sprintVisible('téléphone, animateur : sprint, notes et bouton sans défilement', 'animateur-telephone');
+  await shot('5-animateur-telephone.png');
+
+  await page.click('#bouton-deconnexion');
+  await login('Alice', 'Licorne');
+  await sprintVisible('téléphone, membre : sprint, commentaire, notes et bouton sans défilement', 'membre');
+  await page.click('label[for="note-9"]');
+  await page.click('#form-ressenti button');
+  await sprintVisible('téléphone, membre : toujours sans défilement après validation', 'membre');
+  await shot('6-membre-telephone.png');
+
+  // --- affichage mobile ---
+  await page.setViewportSize({ width: 390, height: 844 });
+  check('mobile : pas de défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+
+  // --- secours si le JavaScript ne se charge pas (ex. ancien store.js en cache) ---
+  const secours = await browser.newPage();
+  await secours.route(/store\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'export const ANCIENNE_VERSION = 1;' }));
+  await secours.goto(URL_APP);
+  await secours.waitForSelector('#erreur-chargement', { state: 'visible', timeout: 5000 }).catch(() => {});
+  check('JavaScript incompatible : message « La page n\'a pas pu se charger » au lieu d\'une page vide', await secours.isVisible('#erreur-chargement'));
+  await secours.close();
+  await page.waitForTimeout(1200);
+  check('fonctionnement normal : pas de message de secours', !(await page.isVisible('#erreur-chargement')));
+
+  check(`aucune erreur JavaScript${errors.length ? ` (${errors.join(' | ')})` : ''}`, errors.length === 0);
+} finally {
+  await browser.close();
+  server.close();
+}
+
+for (const { label, ok } of results) console.log(`${ok ? '✓' : '✗'} ${label}`);
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} vérifications réussies`);
+process.exitCode = failed ? 1 : 0;

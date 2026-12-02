@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ressenti d'équipe</title>
+  <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
+       (le même numéro figure dans l'import de store.js, en tête de app.js). -->
+  <link rel="stylesheet" href="style.css?v=6">
+  <script type="module" src="app.js?v=6"></script>
+  <script>
+    // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!document.documentElement.hasAttribute('data-app-prete')) {
+          document.getElementById('erreur-chargement').hidden = false;
+        }
+      }, 1000);
+    });
+  </script>
+</head>
+<body>
+  <main class="page">
+
+    <!-- Affiché uniquement si l'application n'a pas pu démarrer -->
+    <section id="erreur-chargement" class="carte erreur-chargement" role="alert" hidden>
+      <h1 class="titre-sprint">La page n'a pas pu se charger</h1>
+      <p>Rechargez la page en forçant la mise à jour des fichiers : <strong>Ctrl + F5</strong> (ou <strong>Cmd + Maj + R</strong> sur Mac).</p>
+      <p class="sous-titre">Si le problème persiste, ouvrez la console du navigateur (F12) et transmettez le message affiché en rouge.</p>
+    </section>
+
+    <!-- Vue connexion -->
+    <section id="vue-connexion" class="vue" hidden>
+      <header class="entete">
+        <h1 class="titre">Comment s'est passé <span class="accent">ce sprint&nbsp;?</span></h1>
+        <p class="sous-titre">Identifiez-vous avec un simple pseudo pour partager votre ressenti.</p>
+      </header>
+
+      <form id="form-connexion" class="carte" novalidate>
+        <div class="champ">
+          <label for="connexion-pseudo">Pseudo</label>
+          <input id="connexion-pseudo" name="pseudo" class="saisie" autocomplete="nickname" placeholder="Ex. Alice">
+        </div>
+        <div class="champ">
+          <label for="connexion-equipe">Équipe</label>
+          <input id="connexion-equipe" name="equipe" class="saisie" autocomplete="organization" placeholder="Ex. Licorne">
+        </div>
+        <label class="case">
+          <input id="connexion-animateur" name="animateur" type="checkbox">
+          Je suis l'animateur
+        </label>
+        <p id="connexion-message" class="message message-erreur" role="alert"></p>
+        <button type="submit" class="bouton bouton-principal">Se connecter</button>
+      </form>
+
+      <p class="note-locale">Prototype : les données sont enregistrées uniquement dans ce navigateur.</p>
+    </section>
+
+    <!-- Vue équipe -->
+    <section id="vue-equipe" class="vue" hidden>
+      <header class="barre">
+        <div>
+          <p class="barre-equipe" id="equipe-nom"></p>
+          <p class="barre-utilisateur"><span id="equipe-pseudo"></span> · <span id="equipe-role" class="puce-role"></span></p>
+        </div>
+        <button type="button" id="bouton-deconnexion" class="bouton bouton-secondaire">Se déconnecter</button>
+      </header>
+
+      <div class="grille-equipe">
+        <!-- Sprint en cours et ressenti : membres et animateur (affiché en premier, voir design D3) -->
+        <section id="bloc-ressenti" class="carte" aria-labelledby="titre-ressenti">
+          <p class="surtitre">Sprint en cours</p>
+          <h2 id="titre-ressenti" class="titre-sprint"></h2>
+
+          <p id="aucun-sprint" class="message" hidden></p>
+
+          <blockquote id="commentaire-lecture" class="commentaire" hidden>
+            <p class="commentaire-libelle">Le mot de l'animateur</p>
+            <p id="commentaire-lecture-texte"></p>
+          </blockquote>
+
+          <form id="form-ressenti" novalidate hidden>
+            <fieldset class="selecteur-groupe">
+              <legend>Mon ressenti sur ce sprint</legend>
+              <div id="ressenti-notes" class="selecteur"></div>
+            </fieldset>
+            <p id="ressenti-actuel" class="ressenti-actuel" hidden></p>
+            <p id="ressenti-message" class="message" role="status"></p>
+            <button type="submit" class="bouton bouton-principal">Valider mon ressenti</button>
+          </form>
+        </section>
+
+        <!-- Pilotage : réservé à l'animateur -->
+        <section id="bloc-pilotage" class="bandeau" aria-labelledby="titre-pilotage" hidden>
+          <h2 id="titre-pilotage" class="bandeau-titre">Pilotage</h2>
+          <!-- Un seul message pour le bloc : résultat de la dernière action (change compacter-pilotage, D5) -->
+          <p id="pilotage-message" class="message message-pilotage" role="status"></p>
+
+          <form id="form-echelle" class="reglage reglage-en-ligne" novalidate>
+            <label for="echelle-valeur">Échelle : de 1 à</label>
+            <input id="echelle-valeur" name="echelle" type="number" min="3" max="10" step="1" class="saisie saisie-courte">
+            <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+          </form>
+
+          <form id="form-sprint" class="reglage" novalidate>
+            <label for="sprint-libelle">Ouvrir un sprint</label>
+            <div class="ligne">
+              <input id="sprint-libelle" name="libelle" class="saisie" placeholder="Ex. Sprint 12">
+              <button type="submit" class="bouton bouton-principal">Ouvrir</button>
+            </div>
+          </form>
+
+          <form id="form-commentaire" class="reglage" novalidate>
+            <label for="commentaire-texte">Commentaire global du sprint</label>
+            <textarea id="commentaire-texte" name="commentaire" rows="4" class="saisie saisie-zone" aria-describedby="commentaire-compteur" placeholder="Votre synthèse du sprint pour l'équipe"></textarea>
+            <div class="ligne ligne-commentaire">
+              <p id="commentaire-compteur" class="compteur" aria-live="polite"></p>
+              <button type="submit" id="commentaire-bouton" class="bouton bouton-principal">Enregistrer</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
