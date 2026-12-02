@@ -121,6 +121,69 @@ try {
   await login('ALICE', 'Licorne');
   check('échelle 10 : la note du membre reste 6 sur 7', (await text('#ressenti-actuel')) === 'Votre note actuelle : 6 sur 7');
 
+  // --- limites de longueur (pilotage-sprint) et non-défilement (ressenti-sprint) ---
+  const COMMENT_200 = 'Sprint réussi : objectif atteint et démo appréciée par les métiers. Vigilance : deux absences '
+    + 'et une dépendance livrée tard. Bravo pour l\'entraide ! On garde ce rythme au prochain sprint, merci à tous';
+  const inViewport = (selector) => page.evaluate((sel) => {
+    const elements = [...document.querySelectorAll(sel)].filter((e) => e.offsetParent !== null);
+    return elements.length > 0 && elements.every((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= window.innerHeight;
+    });
+  }, selector);
+  // mode : 'animateur-portable' (commentaire dans le Pilotage), 'animateur-telephone' ou 'membre'
+  const sprintVisible = async (label, mode) => {
+    const withPilotage = mode === 'animateur-portable';
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const parts = ['#titre-ressenti', '#ressenti-notes label', '#form-ressenti button'];
+    if (mode === 'membre') parts.push('#commentaire-lecture');
+    if (withPilotage) parts.push('#commentaire-texte');
+    if (withPilotage) parts.push('#bloc-pilotage');
+    const missing = [];
+    for (const sel of parts) if (!(await inViewport(sel))) missing.push(sel);
+    check(`${label}${missing.length ? ` (hors écran : ${missing.join(', ')})` : ''}`, missing.length === 0);
+  };
+
+  await page.click('#bouton-deconnexion');
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await login('Carole', 'Licorne', true);
+  await page.locator('#sprint-libelle').pressSequentially('L'.repeat(40));
+  check('libellé : la saisie s\'arrête à 30 caractères', (await page.inputValue('#sprint-libelle')).length === 30);
+  await page.fill('#sprint-libelle', 'Sprint 2 - revue et démo PI4');
+  await page.click('#form-sprint button');
+  check('libellé de 28 caractères accepté', (await text('#titre-ressenti')) === 'Sprint 2 - revue et démo PI4');
+  await page.locator('#commentaire-texte').pressSequentially('c'.repeat(250));
+  check('commentaire : la saisie s\'arrête à 200 caractères', (await page.inputValue('#commentaire-texte')).length === 200);
+  check('compteur : 0 caractère restant', (await text('#commentaire-compteur')) === '0 caractère restant');
+  await page.fill('#commentaire-texte', 'c'.repeat(150));
+  check('compteur : 50 caractères restants après 150', (await text('#commentaire-compteur')) === '50 caractères restants');
+  await page.fill('#commentaire-texte', COMMENT_200);
+  await page.click('#commentaire-bouton');
+  check('commentaire de 200 caractères enregistré', (await text('#commentaire-message')).includes('enregistré') && COMMENT_200.length === 200);
+  await page.reload();
+  check('compteur juste au chargement d\'un commentaire existant', (await text('#commentaire-compteur')) === '0 caractère restant');
+  await sprintVisible('portable 1366×650, animateur : sprint, notes, bouton et Pilotage sans défilement', 'animateur-portable');
+  await page.click('label[for="note-8"]');
+  await page.click('#form-ressenti button');
+  await sprintVisible('portable 1366×650, animateur : toujours sans défilement après validation', 'animateur-portable');
+  await shot('4-animateur-portable.png');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const order = await page.evaluate(() => document.getElementById('bloc-ressenti').getBoundingClientRect().top
+    < document.getElementById('bloc-pilotage').getBoundingClientRect().top);
+  check('téléphone, animateur : sprint en cours avant le Pilotage', order);
+  await sprintVisible('téléphone, animateur : sprint, notes et bouton sans défilement', 'animateur-telephone');
+  await shot('5-animateur-telephone.png');
+
+  await page.click('#bouton-deconnexion');
+  await login('Alice', 'Licorne');
+  await sprintVisible('téléphone, membre : sprint, commentaire, notes et bouton sans défilement', 'membre');
+  await page.click('label[for="note-9"]');
+  await page.click('#form-ressenti button');
+  await sprintVisible('téléphone, membre : toujours sans défilement après validation', 'membre');
+  await shot('6-membre-telephone.png');
+
   // --- affichage mobile ---
   await page.setViewportSize({ width: 390, height: 844 });
   check('mobile : pas de défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));

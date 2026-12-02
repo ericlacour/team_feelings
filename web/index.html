@@ -47,56 +47,63 @@
         <button type="button" id="bouton-deconnexion" class="bouton bouton-secondaire">Se déconnecter</button>
       </header>
 
-      <!-- Pilotage : réservé à l'animateur -->
-      <section id="bloc-pilotage" class="bandeau" aria-labelledby="titre-pilotage" hidden>
-        <h2 id="titre-pilotage" class="bandeau-titre">Pilotage</h2>
+      <div class="grille-equipe">
+        <!-- Sprint en cours et ressenti : membres et animateur (affiché en premier, voir design D3) -->
+        <section id="bloc-ressenti" class="carte" aria-labelledby="titre-ressenti">
+          <p class="surtitre">Sprint en cours</p>
+          <h2 id="titre-ressenti" class="titre-sprint"></h2>
 
-        <form id="form-echelle" class="ligne" novalidate>
-          <label for="echelle-valeur">Échelle de notation : de 1 à</label>
-          <input id="echelle-valeur" name="echelle" type="number" min="3" max="10" step="1" class="saisie saisie-courte">
-          <button type="submit" class="bouton bouton-principal">Enregistrer</button>
-          <p id="echelle-message" class="message" role="status"></p>
-        </form>
+          <p id="aucun-sprint" class="message" hidden></p>
 
-        <form id="form-sprint" class="ligne" novalidate>
-          <label for="sprint-libelle">Ouvrir un sprint</label>
-          <input id="sprint-libelle" name="libelle" class="saisie" placeholder="Ex. Sprint 12">
-          <button type="submit" class="bouton bouton-principal">Ouvrir le sprint</button>
-          <p id="sprint-message" class="message" role="status"></p>
-        </form>
+          <blockquote id="commentaire-lecture" class="commentaire" hidden>
+            <p class="commentaire-libelle">Le mot de l'animateur</p>
+            <p id="commentaire-lecture-texte"></p>
+          </blockquote>
 
-        <form id="form-commentaire" class="pile" novalidate>
-          <label for="commentaire-texte">Commentaire global du sprint</label>
-          <textarea id="commentaire-texte" name="commentaire" rows="3" class="saisie saisie-zone" placeholder="Votre synthèse du sprint pour l'équipe"></textarea>
-          <div class="ligne">
-            <button type="submit" id="commentaire-bouton" class="bouton bouton-principal">Enregistrer le commentaire</button>
+          <form id="form-ressenti" novalidate hidden>
+            <fieldset class="selecteur-groupe">
+              <legend>Mon ressenti sur ce sprint</legend>
+              <div id="ressenti-notes" class="selecteur"></div>
+            </fieldset>
+            <p id="ressenti-actuel" class="ressenti-actuel" hidden></p>
+            <p id="ressenti-message" class="message" role="status"></p>
+            <button type="submit" class="bouton bouton-principal">Valider mon ressenti</button>
+          </form>
+        </section>
+
+        <!-- Pilotage : réservé à l'animateur -->
+        <section id="bloc-pilotage" class="bandeau" aria-labelledby="titre-pilotage" hidden>
+          <h2 id="titre-pilotage" class="bandeau-titre">Pilotage</h2>
+
+          <form id="form-echelle" class="reglage" novalidate>
+            <label for="echelle-valeur">Échelle de notation : de 1 à</label>
+            <div class="ligne">
+              <input id="echelle-valeur" name="echelle" type="number" min="3" max="10" step="1" class="saisie saisie-courte">
+              <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+            </div>
+            <p id="echelle-message" class="message" role="status"></p>
+          </form>
+
+          <form id="form-sprint" class="reglage" novalidate>
+            <label for="sprint-libelle">Ouvrir un sprint</label>
+            <div class="ligne">
+              <input id="sprint-libelle" name="libelle" class="saisie" placeholder="Ex. Sprint 12">
+              <button type="submit" class="bouton bouton-principal">Ouvrir</button>
+            </div>
+            <p id="sprint-message" class="message" role="status"></p>
+          </form>
+
+          <form id="form-commentaire" class="reglage" novalidate>
+            <label for="commentaire-texte">Commentaire global du sprint</label>
+            <textarea id="commentaire-texte" name="commentaire" rows="4" class="saisie saisie-zone" aria-describedby="commentaire-compteur" placeholder="Votre synthèse du sprint pour l'équipe"></textarea>
+            <p id="commentaire-compteur" class="compteur" aria-live="polite"></p>
+            <div class="ligne">
+              <button type="submit" id="commentaire-bouton" class="bouton bouton-principal">Enregistrer le commentaire</button>
+            </div>
             <p id="commentaire-message" class="message" role="status"></p>
-          </div>
-        </form>
-      </section>
-
-      <!-- Ressenti : membres et animateur -->
-      <section id="bloc-ressenti" class="carte" aria-labelledby="titre-ressenti">
-        <p class="surtitre">Sprint en cours</p>
-        <h2 id="titre-ressenti" class="titre-sprint"></h2>
-
-        <p id="aucun-sprint" class="message" hidden>Aucun sprint n'est ouvert pour le moment. Attendez que l'animateur ouvre le sprint.</p>
-
-        <blockquote id="commentaire-lecture" class="commentaire" hidden>
-          <p class="commentaire-libelle">Le mot de l'animateur</p>
-          <p id="commentaire-lecture-texte"></p>
-        </blockquote>
-
-        <form id="form-ressenti" novalidate hidden>
-          <fieldset class="selecteur-groupe">
-            <legend>Mon ressenti sur ce sprint</legend>
-            <div id="ressenti-notes" class="selecteur"></div>
-          </fieldset>
-          <p id="ressenti-actuel" class="ressenti-actuel" hidden></p>
-          <p id="ressenti-message" class="message" role="status"></p>
-          <button type="submit" class="bouton bouton-principal">Valider mon ressenti</button>
-        </form>
-      </section>
+          </form>
+        </section>
+      </div>
     </section>
 
   </main>

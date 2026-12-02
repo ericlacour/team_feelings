@@ -2,7 +2,7 @@
 // openspec/changes/saisie-ressenti-sprint (connexion, pilotage-sprint, ressenti-sprint).
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, createMemoryStorage, normalize, StoreError, DATA_KEY } from '../web/store.js';
+import { createStore, createMemoryStorage, normalize, StoreError, DATA_KEY, SPRINT_LABEL_MAX, COMMENT_MAX } from '../web/store.js';
 
 let storage;
 let store;
@@ -97,6 +97,19 @@ describe('pilotage — sprint', () => {
     assert.equal(state.sprint.myFeeling.note, 3);
   });
 
+  test('libellé de 30 caractères accepté en entier', async () => {
+    const label = 'S'.repeat(SPRINT_LABEL_MAX);
+    assert.equal((await store.openSprint('Licorne', label)).label, label);
+  });
+
+  test('libellé de 31 caractères refusé', async () => {
+    await assert.rejects(store.openSprint('Licorne', 'S'.repeat(SPRINT_LABEL_MAX + 1)), { message: /30 caractères/ });
+  });
+
+  test('espaces de début et de fin non comptés dans la limite du libellé', async () => {
+    assert.equal((await store.openSprint('Licorne', `  ${'S'.repeat(30)}  `)).label.length, 30);
+  });
+
   test('aucun sprint : état sans sprint', async () => {
     assert.equal((await store.getTeamState('Licorne', 'Alice')).sprint, null);
   });
@@ -118,6 +131,16 @@ describe('pilotage — commentaire global', () => {
     await store.setComment('Licorne', 'Sprint 12', 'Texte');
     await store.setComment('Licorne', 'Sprint 12', '');
     assert.equal((await store.getTeamState('Licorne', 'Bob')).sprint.comment, '');
+  });
+
+  test('commentaire de 200 caractères accepté, 201 refusé', async () => {
+    assert.equal((await store.setComment('Licorne', 'Sprint 12', 'c'.repeat(COMMENT_MAX))).comment.length, 200);
+    await assert.rejects(store.setComment('Licorne', 'Sprint 12', 'c'.repeat(COMMENT_MAX + 1)), { message: /200 caractères/ });
+    assert.equal((await store.getTeamState('Licorne', 'Bob')).sprint.comment.length, 200);
+  });
+
+  test('espaces de début et de fin non comptés dans la limite du commentaire', async () => {
+    assert.equal((await store.setComment('Licorne', 'Sprint 12', ` ${'c'.repeat(200)}   `)).comment.length, 200);
   });
 
   test('refusé pour un sprint inexistant', async () => {

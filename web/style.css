@@ -63,10 +63,12 @@ body {
 [hidden] { display: none !important; }
 
 .page {
-  max-width: 880px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 40px 16px 64px;
+  padding: 24px 16px 40px;
 }
+
+#vue-connexion { padding-top: 16px; }
 
 /* --- Titres --- */
 .entete { text-align: center; margin-bottom: 32px; }
@@ -103,14 +105,14 @@ body {
   background: var(--point);
 }
 
-.titre-sprint { font-size: 22px; font-weight: 700; color: var(--violine); margin: 4px 0 16px; }
+.titre-sprint { font-size: 22px; font-weight: 700; color: var(--violine); margin: 4px 0 14px; overflow-wrap: anywhere; }
 
 /* --- Cartes et bandeau --- */
 .carte {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 28px;
+  padding: 24px;
   margin-bottom: 24px;
 }
 
@@ -120,11 +122,28 @@ body {
   background: var(--fond-violine);
   color: var(--blanc);
   border-radius: var(--radius-2xl);
-  padding: 28px;
+  padding: 24px;
   margin-bottom: 24px;
   display: grid;
-  gap: 20px;
+  align-content: start;
+  gap: 18px;
 }
+
+/* --- Vue équipe : sprint en cours d'abord, Pilotage à côté sur grand écran (design D3) --- */
+.grille-equipe { display: grid; gap: 16px; }
+.grille-equipe > .carte, .grille-equipe > .bandeau { margin-bottom: 0; }
+
+@media (min-width: 960px) {
+  .grille-equipe { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 24px; }
+}
+
+.reglage { display: grid; gap: 8px; margin: 0; }
+.reglage .ligne { flex-wrap: nowrap; }
+.reglage .saisie { flex: 1 1 auto; width: 100%; }
+.reglage .saisie-courte { flex: 0 0 88px; }
+.reglage .bouton { flex: none; white-space: nowrap; }
+
+.compteur { margin: -2px 0 0; font-size: 12px; color: var(--primary-foreground); opacity: 0.85; }
 
 .bandeau-titre { margin: 0; font-size: 22px; font-weight: 700; }
 .bandeau label { font-weight: 600; }
@@ -153,7 +172,7 @@ body {
 .saisie:focus-visible { outline: none; border-color: var(--ring); box-shadow: var(--halo-champ); }
 .saisie:disabled { opacity: 0.6; cursor: not-allowed; }
 .saisie-courte { flex: 0 0 96px; text-align: center; }
-.saisie-zone { border-radius: var(--radius); resize: vertical; width: 100%; }
+.saisie-zone { border-radius: var(--radius); resize: vertical; width: 100%; min-height: 64px; }
 
 .bandeau .saisie:focus-visible { border-color: var(--sable); box-shadow: 0 0 0 3px var(--sable); }
 
@@ -232,7 +251,7 @@ body {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 .barre p { margin: 0; }
 .barre-equipe { font-size: 22px; font-weight: 700; color: var(--violine); }
@@ -305,22 +324,26 @@ body {
 }
 
 .commentaire {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   padding: 14px 18px;
   border-radius: var(--radius);
   background: var(--input-background);
   border: 1px solid var(--border);
   border-left: 4px solid var(--cavalier);
 }
-.commentaire p { margin: 0; white-space: pre-wrap; color: var(--texte-teinte); }
+.commentaire p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--texte-teinte); }
 .commentaire-libelle { font-weight: 700; font-size: 12px; color: var(--cavalier) !important; margin-bottom: 4px !important; }
 
 .note-locale { text-align: center; color: var(--muted-foreground); font-size: 12px; }
 
 @media (max-width: 560px) {
-  .carte, .bandeau { padding: 20px; }
+  .page { padding-top: 16px; }
+  .carte, .bandeau { padding: 18px; }
   .bouton { width: 100%; }
-  .barre .bouton { width: auto; }
+  .barre .bouton, .reglage .bouton { width: auto; }
+  .barre-equipe { font-size: 18px; }
+  .selecteur { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); border-radius: var(--radius-2xl); }
+  .selecteur label { min-width: 0; padding: 7px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

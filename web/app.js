@@ -1,5 +1,5 @@
 // Interface — voir design.md, décision D4. Tout accès aux données passe par store.js.
-import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX } from './store.js';
+import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js';
 
 const SESSION_KEY = 'team_feelings.session';
 
@@ -109,6 +109,7 @@ function render() {
     $('commentaire-texte').placeholder = sprint
       ? "Votre synthèse du sprint pour l'équipe"
       : "Ouvrez d'abord un sprint pour saisir un commentaire.";
+    updateCounter();
   }
 
   // Sprint en cours et ressenti (tous les rôles)
@@ -130,6 +131,11 @@ function render() {
     $('ressenti-actuel').hidden = !mine;
     $('ressenti-actuel').textContent = mine ? `Votre note actuelle : ${mine.note} sur ${mine.scale}` : '';
   }
+}
+
+function updateCounter() {
+  const remaining = COMMENT_MAX - $('commentaire-texte').value.length;
+  $('commentaire-compteur').textContent = `${remaining} caractère${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''}`;
 }
 
 async function refresh() {
@@ -218,6 +224,9 @@ $('form-ressenti').addEventListener('submit', async (event) => {
 
 $('echelle-valeur').min = String(SCALE_MIN);
 $('echelle-valeur').max = String(SCALE_MAX);
+$('sprint-libelle').maxLength = SPRINT_LABEL_MAX;
+$('commentaire-texte').maxLength = COMMENT_MAX;
+$('commentaire-texte').addEventListener('input', updateCounter);
 
 if (session) {
   refresh().catch(() => {

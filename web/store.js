@@ -6,6 +6,8 @@ export const DATA_KEY = 'team_feelings.v1';
 export const SCALE_MIN = 3;
 export const SCALE_MAX = 10;
 export const DEFAULT_SCALE = 5;
+export const SPRINT_LABEL_MAX = 30;
+export const COMMENT_MAX = 200;
 
 /** Clé de comparaison : sans espaces en début/fin et sans tenir compte de la casse. */
 export function normalize(value) {
@@ -101,6 +103,9 @@ export function createStore(storage, { now = () => new Date() } = {}) {
     async openSprint(teamName, label) {
       const cleanLabel = clean(label);
       if (!cleanLabel) throw new StoreError('Le libellé du sprint est obligatoire.');
+      if (cleanLabel.length > SPRINT_LABEL_MAX) {
+        throw new StoreError(`Le libellé du sprint ne doit pas dépasser ${SPRINT_LABEL_MAX} caractères.`);
+      }
       const data = load();
       const team = findTeam(data, teamName);
       const key = normalize(cleanLabel);
@@ -114,10 +119,14 @@ export function createStore(storage, { now = () => new Date() } = {}) {
 
     /** Enregistre le commentaire global d'un sprint (texte vide = commentaire effacé). */
     async setComment(teamName, sprintLabel, text) {
+      const comment = String(text ?? '').trim();
+      if (comment.length > COMMENT_MAX) {
+        throw new StoreError(`Le commentaire ne doit pas dépasser ${COMMENT_MAX} caractères.`);
+      }
       const data = load();
       const team = findTeam(data, teamName);
       const sprint = findSprint(team, sprintLabel);
-      sprint.comment = String(text ?? '').trim();
+      sprint.comment = comment;
       save(data);
       return { label: sprint.label, comment: sprint.comment };
     },
