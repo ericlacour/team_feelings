@@ -18,6 +18,15 @@ function clean(value) {
   return String(value ?? '').trim();
 }
 
+/**
+ * Convertit une note d'une échelle à une autre de façon linéaire, en conservant les extrêmes
+ * (1 → 1, maximum → maximum). Exemple : 4 sur 5 → 7,75 sur 10.
+ */
+export function convertNote(note, fromScale, toScale) {
+  if (fromScale === toScale) return note;
+  return 1 + ((note - 1) * (toScale - 1)) / (fromScale - 1);
+}
+
 /** Erreur métier : son message est destiné à être affiché tel quel. */
 export class StoreError extends Error {
   constructor(message) {
@@ -112,6 +121,8 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       if (!team.sprints[key]) {
         team.sprints[key] = { label: cleanLabel, comment: '', feelings: {} };
       }
+      // Date d'ouverture (ou de réouverture) : sert à classer les sprints du plus récent au plus ancien.
+      team.sprints[key].openedAt = now().toISOString();
       team.currentSprint = key;
       save(data);
       return { label: team.sprints[key].label };
@@ -152,6 +163,56 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       sprint.feelings[normalize(cleanPseudo)] = feeling;
       save(data);
       return { ...feeling };
+    },
+
+    /**
+     * Sprints de l'équipe, du plus récemment ouvert au plus ancien.
+     * Les sprints sans date (créés avant l'enregistrement de openedAt) sont placés à la fin.
+     */
+    async listSprints(teamName) {
+      const data = load();
+      const team = findTeam(data, teamName);
+      const entries = Object.entries(team.sprints).map(([key, sprint], index) => ({ key, sprint, index }));
+      entries.sort((a, b) => {
+        const da = a.sprint.openedAt ?? '';
+        const db = b.sprint.openedAt ?? '';
+        if (da !== db) return da < db ? 1 : -1;
+        return b.index - a.index;
+      });
+      return entries.map(({ key, sprint }) => ({ label: sprint.label, current: key === team.currentSprint }));
+    },
+
+    /**
+     * Résultats d'un sprint, exprimés sur l'échelle actuelle de l'équipe.
+     * Ne renvoie jamais l'association pseudo → note : seulement des agrégats et la liste des votants.
+     */
+    async getSprintResults(teamName, sprintLabel) {
+      const data = load();
+      const team = findTeam(data, teamName);
+      const sprint = findSprint(team, sprintLabel);
+      const scale = team.scale;
+      const distribution = new Array(scale).fill(0);
+      const voters = [];
+      let total = 0;
+      let convertedCount = 0;
+      for (const feeling of Object.values(sprint.feelings)) {
+        const value = convertNote(feeling.note, feeling.scale, scale);
+        if (feeling.scale !== scale) convertedCount += 1;
+        total += value;
+        distribution[Math.min(scale, Math.max(1, Math.round(value))) - 1] += 1;
+        voters.push(feeling.pseudo);
+      }
+      voters.sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+      const votes = voters.length;
+      return {
+        label: sprint.label,
+        scale,
+        votes,
+        average: votes ? total / votes : null,
+        distribution,
+        voters,
+        convertedCount,
+      };
     },
 
     /**

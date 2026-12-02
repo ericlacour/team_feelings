@@ -136,8 +136,19 @@ body {
 .grille-equipe { display: grid; gap: 16px; }
 .grille-equipe > .carte, .grille-equipe > .bandeau { margin-bottom: 0; }
 
+/* Grand écran : Sprint puis Résultats à gauche, Pilotage à droite sur toute la hauteur (design D4).
+   La 2e ligne absorbe l'éventuelle hauteur en plus du Pilotage, pour garder Résultats collé au Sprint. */
 @media (min-width: 960px) {
-  .grille-equipe { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 24px; }
+  .grille-equipe {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "sprint pilotage" "resultats pilotage";
+    align-items: start;
+    gap: 16px 24px;
+  }
+  #bloc-ressenti { grid-area: sprint; }
+  #bloc-resultats { grid-area: resultats; }
+  #bloc-pilotage { grid-area: pilotage; }
 }
 
 .reglage { display: grid; gap: 8px; margin: 0; }
@@ -325,13 +336,15 @@ body {
 
 .bandeau .message.succes { background: rgba(255, 255, 255, 0.1); color: var(--primary-foreground); }
 
-#ressenti-message:not(:empty) { margin-bottom: 12px; }
+/* Bouton, note actuelle et message sur une ligne (design D4) */
+.ligne-validation { gap: 10px; }
+.ligne-validation .ressenti-actuel, .ligne-validation .message { margin: 0; }
 
 .ressenti-actuel {
   display: block;
   width: fit-content;
-  margin: 0 0 12px;
-  padding: 5px 14px;
+  margin: 0;
+  padding: 4px 12px;
   border-radius: var(--radius-full);
   background: var(--primary-soft);
   color: var(--cavalier);
@@ -350,6 +363,61 @@ body {
 .commentaire-libelle { font-weight: 700; font-size: 12px; color: var(--cavalier) !important; margin-bottom: 4px !important; }
 
 .note-locale { text-align: center; color: var(--muted-foreground); font-size: 12px; }
+
+/* --- Bloc Résultats (animateur) --- */
+.visuellement-cache {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.resultats { padding: 16px 24px; }
+.resultats-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.resultats-tete .surtitre { font-size: 11px; }
+.saisie-select {
+  flex: 0 1 auto;
+  padding: 4px 32px 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cavalier);
+  max-width: 60%;
+}
+.resultats-vide { margin: 0; color: var(--muted-foreground); }
+
+.resultats-corps { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
+.resultats-chiffres { flex: 1 1 180px; min-width: 0; }
+.resultats-chiffres p { margin: 0; }
+.resultats-moyenne { color: var(--violine); line-height: 1.1; }
+#resultats-moyenne { font-size: 32px; font-weight: 700; }
+.resultats-sur { font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
+.resultats-votes { font-size: 12px; color: var(--muted-foreground); }
+.resultats-conversion { font-size: 11px; color: var(--cavalier); }
+
+.histogramme {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.histogramme-note { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 26px; }
+.histogramme-effectif { font-size: 11px; font-weight: 700; color: var(--cavalier); min-height: 14px; line-height: 14px; }
+.histogramme-barre { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: var(--cavalier); }
+.histogramme-barre.vide { background: var(--ble); }
+.histogramme-max .histogramme-barre { background: var(--violine); }
+.histogramme-valeur { font-size: 11px; color: var(--muted-foreground); line-height: 16px; }
+
+.resultats-votants {
+  margin: 4px 0 0 !important;
+  font-size: 12px;
+  color: var(--texte-teinte);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
 @media (max-width: 560px) {
   .page { padding-top: 16px; }

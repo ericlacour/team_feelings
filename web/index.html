@@ -6,8 +6,8 @@
   <title>Ressenti d'équipe</title>
   <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
        (le même numéro figure dans l'import de store.js, en tête de app.js). -->
-  <link rel="stylesheet" href="style.css?v=6">
-  <script type="module" src="app.js?v=6"></script>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script type="module" src="app.js?v=7"></script>
   <script>
     // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
     window.addEventListener('load', function () {
@@ -84,10 +84,32 @@
               <legend>Mon ressenti sur ce sprint</legend>
               <div id="ressenti-notes" class="selecteur"></div>
             </fieldset>
-            <p id="ressenti-actuel" class="ressenti-actuel" hidden></p>
-            <p id="ressenti-message" class="message" role="status"></p>
-            <button type="submit" class="bouton bouton-principal">Valider mon ressenti</button>
+            <!-- Bouton, note actuelle et message sur une seule ligne (change resultats-sprint-animateur, D4) -->
+            <div class="ligne ligne-validation">
+              <button type="submit" class="bouton bouton-principal">Valider mon ressenti</button>
+              <p id="ressenti-actuel" class="ressenti-actuel" hidden></p>
+              <p id="ressenti-message" class="message" role="status"></p>
+            </div>
           </form>
+        </section>
+
+        <!-- Résultats : réservé à l'animateur (spec resultats-sprint) -->
+        <section id="bloc-resultats" class="carte resultats" aria-labelledby="titre-resultats" hidden>
+          <div class="resultats-tete">
+            <h2 id="titre-resultats" class="surtitre">Résultats</h2>
+            <label for="resultats-sprint" class="visuellement-cache">Sprint consulté</label>
+            <select id="resultats-sprint" class="saisie saisie-select"></select>
+          </div>
+          <p id="resultats-vide" class="resultats-vide" hidden></p>
+          <div id="resultats-contenu" class="resultats-corps" hidden>
+            <div class="resultats-chiffres">
+              <p class="resultats-moyenne"><span id="resultats-moyenne"></span> <span id="resultats-sur" class="resultats-sur"></span></p>
+              <p id="resultats-votes" class="resultats-votes"></p>
+              <p id="resultats-conversion" class="resultats-conversion" hidden></p>
+              <p id="resultats-votants" class="resultats-votants" hidden></p>
+            </div>
+            <ol id="resultats-histogramme" class="histogramme" aria-label="Répartition des notes"></ol>
+          </div>
         </section>
 
         <!-- Pilotage : réservé à l'animateur -->

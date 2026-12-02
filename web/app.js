@@ -1,6 +1,6 @@
 // Interface — voir design.md, décision D4. Tout accès aux données passe par store.js.
 // ?v= : même numéro de version que dans index.html (évite un store.js ancien resté en cache).
-import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=6';
+import { createStore, createMemoryStorage, DATA_KEY, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=7';
 
 const SESSION_KEY = 'team_feelings.session';
 
@@ -38,6 +38,7 @@ function writeSession(session) {
 
 let session = readSession();
 let state = null; // dernier état de l'équipe renvoyé par le store
+let selectedSprint = null; // sprint consulté dans le bloc Résultats (null = sprint en cours)
 
 // --- Messages ----------------------------------------------------------------
 
@@ -117,7 +118,7 @@ function render() {
   $('titre-ressenti').textContent = sprint ? sprint.label : 'Aucun sprint';
   $('aucun-sprint').hidden = Boolean(sprint);
   $('aucun-sprint').textContent = isAnimator
-    ? "Aucun sprint n'est ouvert pour le moment. Ouvrez un sprint dans le bloc Pilotage ci-dessus."
+    ? "Aucun sprint n'est ouvert pour le moment. Ouvrez un sprint dans le bloc Pilotage."
     : "Aucun sprint n'est ouvert pour le moment. Attendez que l'animateur ouvre le sprint.";
   $('form-ressenti').hidden = !sprint;
 
@@ -129,7 +130,8 @@ function render() {
     const mine = sprint.myFeeling;
     const preselect = mine && mine.scale === state.scale ? mine.note : null;
     renderNotes(state.scale, preselect);
-    $('ressenti-actuel').hidden = !mine;
+    // Le message de confirmation, s'il est affiché, remplace la pastille (même information, une seule ligne)
+    $('ressenti-actuel').hidden = !mine || $('ressenti-message').textContent !== '';
     $('ressenti-actuel').textContent = mine ? `Votre note actuelle : ${mine.note} sur ${mine.scale}` : '';
   }
 }
@@ -142,6 +144,100 @@ function updateCounter() {
 async function refresh() {
   state = await store.getTeamState(session.team, session.pseudo);
   render();
+  await refreshResults();
+}
+
+// --- Résultats (animateur) — spec resultats-sprint, design D4 à D6 -------------
+
+const VOTANTS_MAX_CARACTERES = 110; // environ deux lignes en 12 px dans la carte
+
+const formatAverage = (value) => value.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const plural = (count, singular, pluralForm) => `${count} ${count > 1 ? pluralForm : singular}`;
+
+async function refreshResults() {
+  const isAnimator = session && session.role === 'animateur';
+  $('bloc-resultats').hidden = !isAnimator;
+  if (!isAnimator) return;
+
+  const sprints = await store.listSprints(session.team);
+  const select = $('resultats-sprint');
+  if (!sprints.length) {
+    select.hidden = true;
+    $('resultats-contenu').hidden = true;
+    $('resultats-votants').hidden = true;
+    showEmptyResults("Aucun sprint n'a encore été ouvert.");
+    return;
+  }
+
+  if (!sprints.some((sprint) => sprint.label === selectedSprint)) selectedSprint = null;
+  const current = sprints.find((sprint) => sprint.current) ?? sprints[0];
+  const shown = selectedSprint ?? current.label;
+
+  select.hidden = false;
+  select.replaceChildren(...sprints.map((sprint) => Object.assign(document.createElement('option'), {
+    value: sprint.label,
+    textContent: sprint.current ? `${sprint.label} (en cours)` : sprint.label,
+    selected: sprint.label === shown,
+  })));
+
+  renderResults(await store.getSprintResults(session.team, shown));
+}
+
+function showEmptyResults(text) {
+  $('resultats-vide').hidden = false;
+  $('resultats-vide').textContent = text;
+}
+
+function renderResults(results) {
+  const hasVotes = results.votes > 0;
+  $('resultats-vide').hidden = hasVotes;
+  $('resultats-contenu').hidden = !hasVotes;
+  $('resultats-votants').hidden = !hasVotes;
+  if (!hasVotes) {
+    showEmptyResults('Aucun vote enregistré pour ce sprint.');
+    return;
+  }
+
+  $('resultats-moyenne').textContent = formatAverage(results.average);
+  $('resultats-sur').textContent = `sur ${results.scale}`;
+  $('resultats-votes').textContent = `${plural(results.votes, 'vote', 'votes')} · moyenne`;
+  $('resultats-conversion').hidden = results.convertedCount === 0;
+  $('resultats-conversion').textContent = results.convertedCount === 1
+    ? '1 note convertie depuis une autre échelle'
+    : `${results.convertedCount} notes converties depuis une autre échelle`;
+
+  // Histogramme vertical : une barre par note, hauteur proportionnelle au plus grand effectif (design D5)
+  const max = Math.max(...results.distribution);
+  const items = results.distribution.map((count, index) => {
+    const note = index + 1;
+    const item = document.createElement('li');
+    item.className = count === max ? 'histogramme-note histogramme-max' : 'histogramme-note';
+    const label = Object.assign(document.createElement('span'), {
+      className: 'visuellement-cache',
+      textContent: `note ${note} : ${plural(count, 'vote', 'votes')}`,
+    });
+    const effectif = Object.assign(document.createElement('span'), { className: 'histogramme-effectif', textContent: count ? String(count) : '' });
+    const barre = Object.assign(document.createElement('span'), { className: count ? 'histogramme-barre' : 'histogramme-barre vide' });
+    barre.style.height = `${count ? Math.max(4, Math.round((count / max) * 56)) : 2}px`;
+    const valeur = Object.assign(document.createElement('span'), { className: 'histogramme-valeur', textContent: String(note) });
+    for (const decor of [effectif, barre, valeur]) decor.setAttribute('aria-hidden', 'true');
+    item.append(label, effectif, barre, valeur);
+    return item;
+  });
+  $('resultats-histogramme').replaceChildren(...items);
+
+  // Votants (jamais leurs notes) : deux lignes au plus, le reste résumé par « et N autres »
+  const shown = [];
+  let length = 0;
+  for (const pseudo of results.voters) {
+    if (shown.length && length + pseudo.length + 2 > VOTANTS_MAX_CARACTERES) break;
+    shown.push(pseudo);
+    length += pseudo.length + 2;
+  }
+  const others = results.voters.length - shown.length;
+  const votants = $('resultats-votants');
+  votants.textContent = `Ont voté : ${shown.join(', ')}${others ? ` et ${plural(others, 'autre', 'autres')}` : ''}`;
+  votants.title = others ? results.voters.join(', ') : '';
 }
 
 // --- Actions -----------------------------------------------------------------
@@ -173,6 +269,7 @@ $('form-connexion').addEventListener('submit', async (event) => {
 $('bouton-deconnexion').addEventListener('click', () => {
   session = null;
   state = null;
+  selectedSprint = null;
   writeSession(null);
   clearMessages();
   renderLogin();
@@ -192,6 +289,7 @@ $('form-sprint').addEventListener('submit', async (event) => {
   event.preventDefault();
   await run($('pilotage-message'), async () => {
     const sprint = await store.openSprint(session.team, $('sprint-libelle').value);
+    selectedSprint = null; // retour au sprint en cours dans les Résultats
     $('sprint-libelle').value = '';
     showMessage($('ressenti-message'), '');
     await refresh();
@@ -217,10 +315,22 @@ $('form-ressenti').addEventListener('submit', async (event) => {
     const feeling = await store.saveFeeling(session.team, state.sprint.label, session.pseudo, checked ? checked.value : undefined);
     await refresh();
     showMessage($('ressenti-message'), `Merci ! Ressenti enregistré : ${feeling.note} sur ${feeling.scale}.`, 'succes');
+    $('ressenti-actuel').hidden = true;
   });
 });
 
 // --- Démarrage ---------------------------------------------------------------
+
+$('resultats-sprint').addEventListener('change', async (event) => {
+  selectedSprint = event.target.value;
+  await refreshResults();
+});
+
+// Un vote enregistré dans un autre onglet du même navigateur met à jour les Résultats (design D6).
+// Seuls les Résultats sont rafraîchis, pour ne pas écraser une saisie en cours dans cet onglet.
+window.addEventListener('storage', (event) => {
+  if (event.key === DATA_KEY && session) refreshResults().catch((error) => console.error(error));
+});
 
 document.documentElement.setAttribute('data-app-prete', '');
 $('echelle-valeur').min = String(SCALE_MIN);
