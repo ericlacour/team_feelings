@@ -69,19 +69,19 @@ try {
   // --- pilotage-sprint ---
   await page.fill('#echelle-valeur', '11');
   await page.click('#form-echelle button');
-  check('échelle 11 refusée', (await text('#echelle-message')).includes('entre 3 et 10'));
+  check('échelle 11 refusée', (await text('#pilotage-message')).includes('entre 3 et 10'));
   await page.fill('#echelle-valeur', '7');
   await page.click('#form-echelle button');
-  check('échelle 7 enregistrée', (await text('#echelle-message')).includes('de 1 à 7'));
+  check('échelle 7 enregistrée', (await text('#pilotage-message')).includes('de 1 à 7'));
   await page.click('#form-sprint button');
-  check('libellé de sprint vide refusé', (await text('#sprint-message')).includes('obligatoire'));
+  check('libellé de sprint vide refusé', (await text('#pilotage-message')).includes('obligatoire'));
   await page.fill('#sprint-libelle', 'Sprint 1');
   await page.click('#form-sprint button');
   check('sprint ouvert et affiché', (await text('#titre-ressenti')) === 'Sprint 1');
   check('notes de 1 à 7 proposées', (await page.locator('#ressenti-notes input').count()) === 7);
   await page.fill('#commentaire-texte', 'Bonne livraison malgré les absences');
   await page.click('#commentaire-bouton');
-  check('commentaire enregistré', (await text('#commentaire-message')).includes('enregistré'));
+  check('commentaire enregistré', (await text('#pilotage-message')).includes('enregistré'));
 
   // --- ressenti-sprint (animateur) ---
   await page.click('#form-ressenti button');
@@ -145,7 +145,7 @@ try {
   };
 
   await page.click('#bouton-deconnexion');
-  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.setViewportSize({ width: 1366, height: 600 });
   await login('Carole', 'Licorne', true);
   await page.locator('#sprint-libelle').pressSequentially('L'.repeat(40));
   check('libellé : la saisie s\'arrête à 30 caractères', (await page.inputValue('#sprint-libelle')).length === 30);
@@ -159,13 +159,33 @@ try {
   check('compteur : 50 caractères restants après 150', (await text('#commentaire-compteur')) === '50 caractères restants');
   await page.fill('#commentaire-texte', COMMENT_200);
   await page.click('#commentaire-bouton');
-  check('commentaire de 200 caractères enregistré', (await text('#commentaire-message')).includes('enregistré') && COMMENT_200.length === 200);
+  check('commentaire de 200 caractères enregistré', (await text('#pilotage-message')).includes('enregistré') && COMMENT_200.length === 200);
   await page.reload();
   check('compteur juste au chargement d\'un commentaire existant', (await text('#commentaire-compteur')) === '0 caractère restant');
-  await sprintVisible('portable 1366×650, animateur : sprint, notes, bouton et Pilotage sans défilement', 'animateur-portable');
+  await sprintVisible('portable 1366×600, animateur : sprint, notes, bouton et Pilotage sans défilement', 'animateur-portable');
   await page.click('label[for="note-8"]');
   await page.click('#form-ressenti button');
-  await sprintVisible('portable 1366×650, animateur : toujours sans défilement après validation', 'animateur-portable');
+  await sprintVisible('portable 1366×600, animateur : toujours sans défilement après validation', 'animateur-portable');
+  // Messages de confirmation affichés (Pilotage et ressenti) : aucun défilement vertical
+  await page.fill('#echelle-valeur', '10');
+  await page.click('#form-echelle button');
+  await page.fill('#sprint-libelle', 'Sprint 2 - revue et démo PI4');
+  await page.click('#form-sprint button');
+  await page.fill('#commentaire-texte', COMMENT_200);
+  await page.click('#commentaire-bouton');
+  await page.click('label[for="note-8"]');
+  await page.click('#form-ressenti button');
+  const mesures = await page.evaluate(() => ({
+    // hauteur réelle du contenu (le body a une hauteur minimale de 100vh, scrollHeight vaut donc au moins l'écran)
+    page: Math.ceil(document.querySelector('.page').getBoundingClientRect().bottom),
+    defilement: document.documentElement.scrollHeight > window.innerHeight,
+    ecran: window.innerHeight,
+    pilotage: Math.round(document.getElementById('bloc-pilotage').getBoundingClientRect().height),
+    messages: ['pilotage-message', 'ressenti-message']
+      .filter((id) => document.getElementById(id).textContent.trim()).length,
+  }));
+  check(`portable 1366×600, messages affichés : aucun défilement (contenu ${mesures.page} px sur ${mesures.ecran}, Pilotage ${mesures.pilotage} px, ${mesures.messages} messages)`,
+    mesures.messages === 2 && mesures.page <= mesures.ecran && !mesures.defilement);
   await shot('4-animateur-portable.png');
 
   await page.setViewportSize({ width: 390, height: 844 });

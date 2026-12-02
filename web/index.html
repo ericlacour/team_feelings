@@ -6,8 +6,8 @@
   <title>Ressenti d'équipe</title>
   <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
        (le même numéro figure dans l'import de store.js, en tête de app.js). -->
-  <link rel="stylesheet" href="style.css?v=4">
-  <script type="module" src="app.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script type="module" src="app.js?v=6"></script>
   <script>
     // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
     window.addEventListener('load', function () {
@@ -93,14 +93,13 @@
         <!-- Pilotage : réservé à l'animateur -->
         <section id="bloc-pilotage" class="bandeau" aria-labelledby="titre-pilotage" hidden>
           <h2 id="titre-pilotage" class="bandeau-titre">Pilotage</h2>
+          <!-- Un seul message pour le bloc : résultat de la dernière action (change compacter-pilotage, D5) -->
+          <p id="pilotage-message" class="message message-pilotage" role="status"></p>
 
-          <form id="form-echelle" class="reglage" novalidate>
-            <label for="echelle-valeur">Échelle de notation : de 1 à</label>
-            <div class="ligne">
-              <input id="echelle-valeur" name="echelle" type="number" min="3" max="10" step="1" class="saisie saisie-courte">
-              <button type="submit" class="bouton bouton-principal">Enregistrer</button>
-            </div>
-            <p id="echelle-message" class="message" role="status"></p>
+          <form id="form-echelle" class="reglage reglage-en-ligne" novalidate>
+            <label for="echelle-valeur">Échelle : de 1 à</label>
+            <input id="echelle-valeur" name="echelle" type="number" min="3" max="10" step="1" class="saisie saisie-courte">
+            <button type="submit" class="bouton bouton-principal">Enregistrer</button>
           </form>
 
           <form id="form-sprint" class="reglage" novalidate>
@@ -109,17 +108,15 @@
               <input id="sprint-libelle" name="libelle" class="saisie" placeholder="Ex. Sprint 12">
               <button type="submit" class="bouton bouton-principal">Ouvrir</button>
             </div>
-            <p id="sprint-message" class="message" role="status"></p>
           </form>
 
           <form id="form-commentaire" class="reglage" novalidate>
             <label for="commentaire-texte">Commentaire global du sprint</label>
             <textarea id="commentaire-texte" name="commentaire" rows="4" class="saisie saisie-zone" aria-describedby="commentaire-compteur" placeholder="Votre synthèse du sprint pour l'équipe"></textarea>
-            <p id="commentaire-compteur" class="compteur" aria-live="polite"></p>
-            <div class="ligne">
-              <button type="submit" id="commentaire-bouton" class="bouton bouton-principal">Enregistrer le commentaire</button>
+            <div class="ligne ligne-commentaire">
+              <p id="commentaire-compteur" class="compteur" aria-live="polite"></p>
+              <button type="submit" id="commentaire-bouton" class="bouton bouton-principal">Enregistrer</button>
             </div>
-            <p id="commentaire-message" class="message" role="status"></p>
           </form>
         </section>
       </div>

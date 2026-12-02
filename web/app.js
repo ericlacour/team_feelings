@@ -1,6 +1,6 @@
 // Interface — voir design.md, décision D4. Tout accès aux données passe par store.js.
 // ?v= : même numéro de version que dans index.html (évite un store.js ancien resté en cache).
-import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=4';
+import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=6';
 
 const SESSION_KEY = 'team_feelings.session';
 
@@ -48,7 +48,7 @@ function showMessage(element, text, kind = '') {
 }
 
 function clearMessages() {
-  for (const id of ['connexion-message', 'echelle-message', 'sprint-message', 'commentaire-message', 'ressenti-message']) {
+  for (const id of ['connexion-message', 'pilotage-message', 'ressenti-message']) {
     showMessage($(id), '');
   }
 }
@@ -181,32 +181,31 @@ $('bouton-deconnexion').addEventListener('click', () => {
 $('form-echelle').addEventListener('submit', async (event) => {
   event.preventDefault();
   const value = $('echelle-valeur').value;
-  await run($('echelle-message'), async () => {
+  await run($('pilotage-message'), async () => {
     const team = await store.setScale(session.team, value);
     await refresh();
-    showMessage($('echelle-message'), `Échelle enregistrée : de 1 à ${team.scale}.`, 'succes');
+    showMessage($('pilotage-message'), `Échelle enregistrée : de 1 à ${team.scale}.`, 'succes');
   });
 });
 
 $('form-sprint').addEventListener('submit', async (event) => {
   event.preventDefault();
-  await run($('sprint-message'), async () => {
+  await run($('pilotage-message'), async () => {
     const sprint = await store.openSprint(session.team, $('sprint-libelle').value);
     $('sprint-libelle').value = '';
     showMessage($('ressenti-message'), '');
-    showMessage($('commentaire-message'), '');
     await refresh();
-    showMessage($('sprint-message'), `« ${sprint.label} » est le sprint en cours.`, 'succes');
+    showMessage($('pilotage-message'), `« ${sprint.label} » est le sprint en cours.`, 'succes');
   });
 });
 
 $('form-commentaire').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!state.sprint) return;
-  await run($('commentaire-message'), async () => {
+  await run($('pilotage-message'), async () => {
     const result = await store.setComment(session.team, state.sprint.label, $('commentaire-texte').value);
     await refresh();
-    showMessage($('commentaire-message'), result.comment ? 'Commentaire enregistré.' : 'Commentaire effacé.', 'succes');
+    showMessage($('pilotage-message'), result.comment ? 'Commentaire enregistré.' : 'Commentaire effacé.', 'succes');
   });
 });
 
