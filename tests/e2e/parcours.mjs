@@ -188,6 +188,16 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   check('mobile : pas de défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
 
+  // --- secours si le JavaScript ne se charge pas (ex. ancien store.js en cache) ---
+  const secours = await browser.newPage();
+  await secours.route(/store\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'export const ANCIENNE_VERSION = 1;' }));
+  await secours.goto(URL_APP);
+  await secours.waitForSelector('#erreur-chargement', { state: 'visible', timeout: 5000 }).catch(() => {});
+  check('JavaScript incompatible : message « La page n\'a pas pu se charger » au lieu d\'une page vide', await secours.isVisible('#erreur-chargement'));
+  await secours.close();
+  await page.waitForTimeout(1200);
+  check('fonctionnement normal : pas de message de secours', !(await page.isVisible('#erreur-chargement')));
+
   check(`aucune erreur JavaScript${errors.length ? ` (${errors.join(' | ')})` : ''}`, errors.length === 0);
 } finally {
   await browser.close();

@@ -43,6 +43,8 @@ npm run test:e2e
 
 > ⚠️ Prototype : les données sont enregistrées uniquement dans le navigateur (`localStorage`). Elles ne sont pas partagées entre postes et disparaissent si on efface les données du site. La persistance partagée arrivera avec la stack Angular / Java / PostgreSQL (voir `openspec/changes/saisie-ressenti-sprint/design.md`).
 
+> Si la page reste vide ou affiche « La page n'a pas pu se charger » après une mise à jour, forcer le rechargement avec **Ctrl + F5** : le navigateur avait gardé d'anciens fichiers en cache. Pour les développeurs : augmenter le numéro `?v=` dans `web/index.html` et dans l'import de `web/app.js` à chaque livraison.
+
 Charte graphique : [`docs/charte-graphique-ovia.md`](docs/charte-graphique-ovia.md) (couleurs OVIA, police Aptos), appliquée dans `web/style.css`.
 
 Structure : `web/store.js` (données, seul module à remplacer lors de la migration), `web/app.js` (interface), `web/style.css` (charte graphique, variables CSS), `tests/` (tests `node --test` de la couche données, et `tests/e2e/` pour le parcours navigateur).

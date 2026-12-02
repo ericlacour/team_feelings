@@ -1,5 +1,6 @@
 // Interface — voir design.md, décision D4. Tout accès aux données passe par store.js.
-import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js';
+// ?v= : même numéro de version que dans index.html (évite un store.js ancien resté en cache).
+import { createStore, createMemoryStorage, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=4';
 
 const SESSION_KEY = 'team_feelings.session';
 
@@ -222,6 +223,7 @@ $('form-ressenti').addEventListener('submit', async (event) => {
 
 // --- Démarrage ---------------------------------------------------------------
 
+document.documentElement.setAttribute('data-app-prete', '');
 $('echelle-valeur').min = String(SCALE_MIN);
 $('echelle-valeur').max = String(SCALE_MAX);
 $('sprint-libelle').maxLength = SPRINT_LABEL_MAX;

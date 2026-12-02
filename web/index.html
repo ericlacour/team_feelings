@@ -4,11 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ressenti d'équipe</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
+       (le même numéro figure dans l'import de store.js, en tête de app.js). -->
+  <link rel="stylesheet" href="style.css?v=4">
+  <script type="module" src="app.js?v=4"></script>
+  <script>
+    // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!document.documentElement.hasAttribute('data-app-prete')) {
+          document.getElementById('erreur-chargement').hidden = false;
+        }
+      }, 1000);
+    });
+  </script>
 </head>
 <body>
   <main class="page">
+
+    <!-- Affiché uniquement si l'application n'a pas pu démarrer -->
+    <section id="erreur-chargement" class="carte erreur-chargement" role="alert" hidden>
+      <h1 class="titre-sprint">La page n'a pas pu se charger</h1>
+      <p>Rechargez la page en forçant la mise à jour des fichiers : <strong>Ctrl + F5</strong> (ou <strong>Cmd + Maj + R</strong> sur Mac).</p>
+      <p class="sous-titre">Si le problème persiste, ouvrez la console du navigateur (F12) et transmettez le message affiché en rouge.</p>
+    </section>
 
     <!-- Vue connexion -->
     <section id="vue-connexion" class="vue" hidden>
