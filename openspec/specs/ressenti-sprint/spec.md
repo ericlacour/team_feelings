@@ -1,0 +1,70 @@
+# ressenti-sprint Specification
+
+## Purpose
+
+Permettre à chaque personne de l'équipe, membre ou animateur, d'exprimer son ressenti sur le sprint en cours par une note sur l'échelle de l'équipe, et de la corriger tant qu'il le souhaite.
+
+## Requirements
+
+### Requirement: Saisie d'une note de ressenti
+Le système SHALL permettre à un membre de noter le sprint en cours par un entier de 1 à X, X étant l'échelle de son équipe. Seules les notes de 1 à X MUST être proposées.
+
+#### Scenario: Saisie réussie
+- **GIVEN** l'échelle de l'équipe vaut 5 et le sprint en cours est « Sprint 12 »
+- **WHEN** Alice, membre, choisit la note 4 et valide
+- **THEN** le ressenti « 4 sur 5 » d'Alice est enregistré pour le « Sprint 12 »
+- **AND** une confirmation s'affiche
+
+#### Scenario: Notes proposées selon l'échelle
+- **GIVEN** l'échelle de l'équipe vaut 7
+- **WHEN** un membre affiche la saisie du ressenti
+- **THEN** exactement les notes 1 à 7 lui sont proposées
+
+#### Scenario: Validation sans note
+- **WHEN** un membre valide sans avoir choisi de note
+- **THEN** l'enregistrement est refusé
+- **AND** un message lui demande de choisir une note
+
+### Requirement: Un seul ressenti par membre et par sprint
+Le système SHALL conserver au plus un ressenti par pseudo et par sprint. Une nouvelle saisie MUST remplacer la précédente. Les pseudos MUST être comparés sans tenir compte de la casse ni des espaces en début et fin.
+
+#### Scenario: Nouvelle saisie du même membre
+- **GIVEN** Alice a déjà noté le « Sprint 12 » à 2
+- **WHEN** elle saisit la note 4 pour le même sprint
+- **THEN** son ressenti pour le « Sprint 12 » vaut 4
+- **AND** il n'existe qu'un seul ressenti d'Alice pour ce sprint
+
+#### Scenario: Même pseudo avec une casse différente
+- **GIVEN** « Alice » a noté le « Sprint 12 »
+- **WHEN** « alice » saisit une note pour le « Sprint 12 »
+- **THEN** la note remplace celle d'« Alice »
+
+### Requirement: Affichage de son propre ressenti
+Le système SHALL afficher au membre connecté la note qu'il a déjà donnée pour le sprint en cours, le cas échéant. Le membre MUST NOT voir les notes des autres membres.
+
+#### Scenario: Retour d'un membre ayant déjà noté
+- **GIVEN** Alice a noté le « Sprint 12 » à 4
+- **WHEN** elle se reconnecte
+- **THEN** la note 4 apparaît comme sa note actuelle
+
+#### Scenario: Notes des autres membres
+- **GIVEN** Bob a noté le « Sprint 12 »
+- **WHEN** Alice affiche la saisie du ressenti
+- **THEN** la note de Bob ne lui est pas visible
+
+### Requirement: Saisie impossible sans sprint en cours
+Le système MUST NOT permettre de saisir un ressenti tant que l'animateur n'a ouvert aucun sprint pour l'équipe.
+
+#### Scenario: Équipe sans sprint
+- **GIVEN** l'équipe n'a encore aucun sprint
+- **WHEN** un membre se connecte
+- **THEN** un message indique qu'aucun sprint n'est ouvert et qu'il faut attendre l'animateur
+- **AND** aucune note ne peut être saisie
+
+### Requirement: Saisie ouverte à l'animateur
+Le système SHALL permettre à une personne connectée en tant qu'animateur de saisir son propre ressenti, avec les mêmes règles qu'un membre.
+
+#### Scenario: Animateur qui note le sprint
+- **GIVEN** l'animateur « Carole » est connecté et le sprint en cours est « Sprint 12 »
+- **WHEN** il choisit la note 3 et valide
+- **THEN** le ressenti « 3 sur 5 » de « Carole » est enregistré pour le « Sprint 12 »
