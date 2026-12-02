@@ -1,6 +1,28 @@
 # team_feelings
 Ressenti de l'équipe après un sprint
 
+## Prototype web (page statique)
+
+En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et note son ressenti sur une échelle de 1 à X. L'animateur règle X (de 3 à 10) pour l'équipe, ouvre le sprint par son libellé et rédige un commentaire global.
+
+**Lancer l'application** (les modules JavaScript ne se chargent pas en ouvrant le fichier par double-clic) :
+
+```bash
+python3 -m http.server 8000 -d web
+```
+
+puis ouvrir http://localhost:8000 (ou `npm start`).
+
+**Lancer les tests** de la couche données (Node 18 ou plus, aucune dépendance) :
+
+```bash
+npm test
+```
+
+> ⚠️ Prototype : les données sont enregistrées uniquement dans le navigateur (`localStorage`). Elles ne sont pas partagées entre postes et disparaissent si on efface les données du site. La persistance partagée arrivera avec la stack Angular / Java / PostgreSQL (voir `openspec/changes/saisie-ressenti-sprint/design.md`).
+
+Structure : `web/store.js` (données, seul module à remplacer lors de la migration), `web/app.js` (interface), `web/style.css` (charte graphique, variables CSS), `tests/` (tests `node --test`).
+
 ## Développement avec OpenSpec
 
 Ce dépôt utilise [OpenSpec](https://github.com/Fission-AI/OpenSpec) (développement piloté par les specs), intégré à Claude Code. Les artefacts sont rédigés en français (voir `openspec/config.yaml`).

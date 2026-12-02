@@ -1,0 +1,14 @@
+{
+  "name": "team-feelings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ressenti de l'équipe après un sprint",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000 -d web"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

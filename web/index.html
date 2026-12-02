@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ressenti d'équipe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="page">
+
+    <!-- Vue connexion -->
+    <section id="vue-connexion" class="vue" hidden>
+      <header class="entete">
+        <h1 class="titre">Comment s'est passé <span class="accent">ce sprint&nbsp;?</span></h1>
+        <p class="sous-titre">Identifiez-vous avec un simple pseudo pour partager votre ressenti.</p>
+      </header>
+
+      <form id="form-connexion" class="carte" novalidate>
+        <div class="champ">
+          <label for="connexion-pseudo">Pseudo</label>
+          <input id="connexion-pseudo" name="pseudo" class="saisie" autocomplete="nickname" placeholder="Ex. Alice">
+        </div>
+        <div class="champ">
+          <label for="connexion-equipe">Équipe</label>
+          <input id="connexion-equipe" name="equipe" class="saisie" autocomplete="organization" placeholder="Ex. Licorne">
+        </div>
+        <label class="case">
+          <input id="connexion-animateur" name="animateur" type="checkbox">
+          Je suis l'animateur
+        </label>
+        <p id="connexion-message" class="message message-erreur" role="alert"></p>
+        <button type="submit" class="bouton bouton-principal">Se connecter</button>
+      </form>
+
+      <p class="note-locale">Prototype : les données sont enregistrées uniquement dans ce navigateur.</p>
+    </section>
+
+    <!-- Vue équipe -->
+    <section id="vue-equipe" class="vue" hidden>
+      <header class="barre">
+        <div>
+          <p class="barre-equipe" id="equipe-nom"></p>
+          <p class="barre-utilisateur"><span id="equipe-pseudo"></span> · <span id="equipe-role" class="puce-role"></span></p>
+        </div>
+        <button type="button" id="bouton-deconnexion" class="bouton bouton-secondaire">Se déconnecter</button>
+      </header>
+
+      <!-- Pilotage : réservé à l'animateur -->
+      <section id="bloc-pilotage" class="bandeau" aria-labelledby="titre-pilotage" hidden>
+        <h2 id="titre-pilotage" class="bandeau-titre">Pilotage</h2>
+
+        <form id="form-echelle" class="ligne" novalidate>
+          <label for="echelle-valeur">Échelle de notation : de 1 à</label>
+          <input id="echelle-valeur" name="echelle" type="number" min="3" max="10" step="1" class="saisie saisie-courte">
+          <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+          <p id="echelle-message" class="message" role="status"></p>
+        </form>
+
+        <form id="form-sprint" class="ligne" novalidate>
+          <label for="sprint-libelle">Ouvrir un sprint</label>
+          <input id="sprint-libelle" name="libelle" class="saisie" placeholder="Ex. Sprint 12">
+          <button type="submit" class="bouton bouton-principal">Ouvrir le sprint</button>
+          <p id="sprint-message" class="message" role="status"></p>
+        </form>
+
+        <form id="form-commentaire" class="pile" novalidate>
+          <label for="commentaire-texte">Commentaire global du sprint</label>
+          <textarea id="commentaire-texte" name="commentaire" rows="3" class="saisie saisie-zone" placeholder="Votre synthèse du sprint pour l'équipe"></textarea>
+          <div class="ligne">
+            <button type="submit" id="commentaire-bouton" class="bouton bouton-principal">Enregistrer le commentaire</button>
+            <p id="commentaire-message" class="message" role="status"></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- Ressenti : membres et animateur -->
+      <section id="bloc-ressenti" class="carte" aria-labelledby="titre-ressenti">
+        <p class="surtitre">Sprint en cours</p>
+        <h2 id="titre-ressenti" class="titre-sprint"></h2>
+
+        <p id="aucun-sprint" class="message" hidden>Aucun sprint n'est ouvert pour le moment. Attendez que l'animateur ouvre le sprint.</p>
+
+        <blockquote id="commentaire-lecture" class="commentaire" hidden>
+          <p class="commentaire-libelle">Le mot de l'animateur</p>
+          <p id="commentaire-lecture-texte"></p>
+        </blockquote>
+
+        <form id="form-ressenti" novalidate hidden>
+          <fieldset class="selecteur-groupe">
+            <legend>Mon ressenti sur ce sprint</legend>
+            <div id="ressenti-notes" class="selecteur"></div>
+          </fieldset>
+          <p id="ressenti-actuel" class="ressenti-actuel" hidden></p>
+          <p id="ressenti-message" class="message" role="status"></p>
+          <button type="submit" class="bouton bouton-principal">Valider mon ressenti</button>
+        </form>
+      </section>
+    </section>
+
+  </main>
+</body>
+</html>
