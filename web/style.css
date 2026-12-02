@@ -1,25 +1,47 @@
-/* Charte graphique — voir design.md, décision D6.
-   Valeurs relevées sur une capture d'écran : approchées, à corriger ici uniquement. */
+/* Charte graphique OVIA — référence : docs/charte-graphique-ovia.md
+   Application détaillée : change appliquer-charte-ovia, design.md (D1 à D4). */
 :root {
-  --couleur-bordeaux: #511326;
-  --couleur-bordeaux-fonce: #450e21;
-  --couleur-bordeaux-vif: #710827;
-  --couleur-rouge: #f42b2d;
-  --couleur-rouge-texte: #c3192c;
-  --couleur-fond: #f7f3eb;
-  --couleur-surface: #ffffff;
-  --couleur-bordure: #f0ebe4;
-  --couleur-rose-pale: #f8e3ea;
-  --couleur-saumon: #f9bdb6;
-  --couleur-beige: #ecd9cb;
-  --couleur-texte-doux: #625b59;
-  --couleur-texte-inverse: #fadee0;
+  /* Palette OVIA */
+  --violine: #511227;
+  --cavalier: #82072a;
+  --point: #ff2822;
+  --sable: #c8b39f;
+  --ble: #e2d3bf;
+  --page: #f7f2ea;
+  --blanc: #ffffff;
 
-  --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --rayon-pilule: 999px;
-  --rayon-carte: 24px;
-  --rayon-bandeau: 32px;
-  --ombre-douce: 0 6px 24px rgba(81, 19, 38, 0.08);
+  /* Jetons de rôle (mêmes noms que le portail) */
+  --background: var(--page);
+  --foreground: #000000;
+  --muted-foreground: #555555;
+  --card: var(--blanc);
+  --primary: var(--cavalier);
+  --primary-foreground: #f3e9dc;
+  --primary-soft: #f8e1e8;
+  --border: var(--ble);
+  --input: var(--ble);
+  --input-background: #fbf8f4;
+  --ring: var(--cavalier);
+  --danger: var(--point);
+  --danger-soft: #ffe9e8;
+  --success: #2e9e5b;
+  --success-soft: #e3f5e5;
+  --texte-teinte: #4a3a3f;
+
+  --radius: 14px;
+  --radius-2xl: 22px;
+  --radius-full: 999px;
+
+  --police: Aptos, "Aptos Display", Arial, Helvetica, sans-serif;
+
+  --ombre-survol: 0 16px 32px rgba(81, 18, 39, 0.16);
+  --ombre-onglets: 0 4px 14px rgba(81, 18, 39, 0.07);
+  --ombre-onglet-actif: 0 6px 16px rgba(81, 18, 39, 0.28);
+  --halo-champ: 0 0 0 4px rgba(255, 40, 34, 0.16);
+  --filet-signature: linear-gradient(90deg, var(--violine) 0%, var(--cavalier) 70%, var(--point) 100%);
+  --fond-violine: linear-gradient(180deg, #5c1631 0%, var(--violine) 45%, #3d0c1e 100%);
+
+  --transition: 0.18s ease;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -30,11 +52,12 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--police);
-  color: var(--couleur-bordeaux);
-  background:
-    radial-gradient(circle at 50% -10%, var(--couleur-rose-pale) 0, transparent 45%),
-    var(--couleur-fond);
+  font-size: 14px;
   line-height: 1.5;
+  color: var(--foreground);
+  background: var(--background);
+  border-top: 3px solid transparent;
+  border-image: var(--filet-signature) 1;
 }
 
 [hidden] { display: none !important; }
@@ -49,34 +72,44 @@ body {
 .entete { text-align: center; margin-bottom: 32px; }
 
 .titre {
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--violine);
   margin: 0 0 12px;
 }
 
-.accent { color: var(--couleur-rouge-texte); }
+.accent { color: var(--cavalier); }
 
-.sous-titre { color: var(--couleur-texte-doux); margin: 0; }
+.sous-titre { color: var(--muted-foreground); margin: 0; }
 
+/* Rubrique au-dessus d'un titre : petites capitales Cavalier précédées d'un point rouge */
 .surtitre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--couleur-texte-doux);
+  color: var(--cavalier);
+}
+.surtitre::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--point);
 }
 
-.titre-sprint { font-size: 1.75rem; font-weight: 800; margin: 4px 0 16px; }
+.titre-sprint { font-size: 22px; font-weight: 700; color: var(--violine); margin: 4px 0 16px; }
 
 /* --- Cartes et bandeau --- */
 .carte {
-  background: var(--couleur-surface);
-  border: 1px solid var(--couleur-bordure);
-  border-radius: var(--rayon-carte);
-  box-shadow: var(--ombre-douce);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 28px;
   margin-bottom: 24px;
 }
@@ -84,99 +117,113 @@ body {
 #form-connexion { max-width: 440px; margin: 0 auto 16px; display: grid; gap: 16px; }
 
 .bandeau {
-  background: linear-gradient(135deg, var(--couleur-bordeaux-vif), var(--couleur-bordeaux-fonce));
-  color: #fff;
-  border-radius: var(--rayon-bandeau);
+  background: var(--fond-violine);
+  color: var(--blanc);
+  border-radius: var(--radius-2xl);
   padding: 28px;
   margin-bottom: 24px;
   display: grid;
   gap: 20px;
 }
 
-.bandeau-titre { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.bandeau-titre { margin: 0; font-size: 22px; font-weight: 700; }
 .bandeau label { font-weight: 600; }
-.bandeau .message { color: var(--couleur-texte-inverse); }
+.bandeau .message { color: var(--primary-foreground); }
 
 /* --- Formulaires --- */
 .champ { display: grid; gap: 6px; }
-.champ label { font-weight: 600; }
+.champ label { font-weight: 600; color: var(--violine); }
 
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
 .pile { display: grid; gap: 10px; margin: 0; }
 
 .saisie {
   font: inherit;
-  color: var(--couleur-bordeaux);
-  background: var(--couleur-surface);
-  border: 1px solid var(--couleur-bordure);
-  border-radius: var(--rayon-pilule);
-  padding: 12px 20px;
+  color: var(--foreground);
+  background: var(--input-background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-full);
+  padding: 11px 18px;
   min-width: 0;
   flex: 1 1 200px;
-  box-shadow: var(--ombre-douce);
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
-.saisie::placeholder { color: var(--couleur-texte-doux); }
-.saisie:focus-visible { outline: 3px solid var(--couleur-saumon); outline-offset: 1px; }
+.saisie::placeholder { color: var(--muted-foreground); }
+.saisie:hover { border-color: var(--sable); }
+.saisie:focus-visible { outline: none; border-color: var(--ring); box-shadow: var(--halo-champ); }
+.saisie:disabled { opacity: 0.6; cursor: not-allowed; }
 .saisie-courte { flex: 0 0 96px; text-align: center; }
-.saisie-zone { border-radius: 20px; resize: vertical; width: 100%; }
+.saisie-zone { border-radius: var(--radius); resize: vertical; width: 100%; }
 
-.case { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
-.case input { width: 18px; height: 18px; accent-color: var(--couleur-rouge); }
+.bandeau .saisie:focus-visible { border-color: var(--sable); box-shadow: 0 0 0 3px var(--sable); }
+
+.case { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--violine); cursor: pointer; }
+.case input { width: 18px; height: 18px; accent-color: var(--cavalier); }
 
 /* --- Boutons --- */
 .bouton {
   font: inherit;
   font-weight: 700;
-  border-radius: var(--rayon-pilule);
-  padding: 12px 32px;
+  border-radius: var(--radius-full);
+  padding: 11px 28px;
   cursor: pointer;
-  transition: transform 0.1s ease, filter 0.15s ease;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition), background-color var(--transition);
 }
-.bouton:hover { filter: brightness(1.05); }
-.bouton:active { transform: translateY(1px); }
-.bouton:focus-visible { outline: 3px solid var(--couleur-saumon); outline-offset: 2px; }
-.bouton:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+.bouton:hover { transform: translateY(-2px); }
+.bouton:active { transform: translateY(0); }
+.bouton:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.bouton:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .bouton-principal {
-  background: var(--couleur-rouge);
-  color: var(--couleur-bordeaux-fonce);
-  border: none;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
 }
+.bouton-principal:hover { box-shadow: var(--ombre-onglet-actif); }
 
 .bouton-secondaire {
-  background: var(--couleur-surface);
-  color: var(--couleur-bordeaux);
-  border: 1px solid var(--couleur-bordure);
-  padding: 10px 22px;
+  background: var(--card);
+  color: var(--cavalier);
+  border: 1px solid var(--border);
+  padding: 9px 20px;
 }
+.bouton-secondaire:hover { border-color: var(--sable); }
 
-/* --- Sélecteur de note (style « onglets » de la charte) --- */
+/* Sur fond Violine, le bouton principal s'inverse (fond Page, texte Cavalier) pour rester lisible ; focus en Sable */
+.bandeau .bouton-principal { background: var(--page); border-color: var(--page); color: var(--cavalier); }
+.bandeau .bouton-principal:hover { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+.bandeau .bouton:focus-visible { outline-color: var(--sable); }
+
+/* --- Sélecteur de note (barre d'onglets, onglet actif Violine) --- */
 .selecteur-groupe { border: none; margin: 0 0 12px; padding: 0; }
-.selecteur-groupe legend { font-weight: 700; margin-bottom: 10px; padding: 0; }
+.selecteur-groupe legend { font-weight: 700; color: var(--violine); margin-bottom: 10px; padding: 0; }
 
 .selecteur {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 6px;
-  border-radius: var(--rayon-pilule);
-  background: var(--couleur-bordeaux);
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--ombre-onglets);
 }
 
 .selecteur input { position: absolute; opacity: 0; pointer-events: none; }
 
 .selecteur label {
-  min-width: 48px;
+  min-width: 44px;
   text-align: center;
-  padding: 8px 16px;
-  border-radius: var(--rayon-pilule);
-  color: #fff;
-  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  color: var(--texte-teinte);
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
 }
-.selecteur label:hover { background: rgba(255, 255, 255, 0.12); }
-.selecteur input:checked + label { background: var(--couleur-surface); color: var(--couleur-bordeaux); }
-.selecteur input:focus-visible + label { outline: 3px solid var(--couleur-saumon); outline-offset: 2px; }
+.selecteur label:hover { background: var(--primary-soft); color: var(--cavalier); }
+.selecteur input:checked + label { background: var(--violine); color: var(--blanc); box-shadow: var(--ombre-onglet-actif); }
+.selecteur input:focus-visible + label { outline: 3px solid var(--ring); outline-offset: 2px; }
 
 /* --- Barre d'en-tête de la vue équipe --- */
 .barre {
@@ -188,47 +235,87 @@ body {
   margin-bottom: 24px;
 }
 .barre p { margin: 0; }
-.barre-equipe { font-size: 1.5rem; font-weight: 800; }
-.barre-utilisateur { color: var(--couleur-texte-doux); }
+.barre-equipe { font-size: 22px; font-weight: 700; color: var(--violine); }
+.barre-utilisateur { color: var(--muted-foreground); font-size: 12px; }
 
 .puce-role {
   display: inline-block;
-  padding: 2px 12px;
-  border-radius: var(--rayon-pilule);
-  background: var(--couleur-rose-pale);
-  color: var(--couleur-bordeaux);
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--cavalier);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 12px;
 }
 
 /* --- Messages --- */
 .message { margin: 0; min-height: 1.5em; font-weight: 600; }
 .message:empty { min-height: 0; }
-.message-erreur, .message.erreur { color: var(--couleur-rouge-texte); }
-.bandeau .message.erreur { color: #fff; }
-.bandeau .message.erreur::before { content: "⚠ "; }
-.message.succes::before { content: "✓ "; }
+.message.succes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--success-soft);
+  color: var(--texte-teinte);
+}
+.message.succes::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.message-erreur:not(:empty), .message.erreur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--danger-soft);
+  color: var(--cavalier);
+}
+.message-erreur:not(:empty)::before, .message.erreur::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.bandeau .message.succes { background: rgba(255, 255, 255, 0.1); color: var(--primary-foreground); }
+
+#ressenti-message:not(:empty) { margin-bottom: 12px; }
 
 .ressenti-actuel {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   margin: 0 0 12px;
-  padding: 6px 16px;
-  border-radius: var(--rayon-pilule);
-  background: var(--couleur-rose-pale);
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--cavalier);
   font-weight: 700;
 }
 
 .commentaire {
   margin: 0 0 20px;
-  padding: 16px 20px;
-  border-radius: 20px;
-  background: var(--couleur-fond);
-  border-left: 4px solid var(--couleur-rouge);
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--input-background);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--cavalier);
 }
-.commentaire p { margin: 0; white-space: pre-wrap; }
-.commentaire-libelle { font-weight: 700; font-size: 0.85rem; color: var(--couleur-texte-doux); margin-bottom: 4px !important; }
+.commentaire p { margin: 0; white-space: pre-wrap; color: var(--texte-teinte); }
+.commentaire-libelle { font-weight: 700; font-size: 12px; color: var(--cavalier) !important; margin-bottom: 4px !important; }
 
-.note-locale { text-align: center; color: var(--couleur-texte-doux); font-size: 0.9rem; }
+.note-locale { text-align: center; color: var(--muted-foreground); font-size: 12px; }
 
 @media (max-width: 560px) {
   .carte, .bandeau { padding: 20px; }
@@ -236,4 +323,7 @@ body {
   .barre .bouton { width: auto; }
 }
 
-#ressenti-message:not(:empty) { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .bouton:hover { transform: none; }
+}
