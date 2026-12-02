@@ -77,11 +77,45 @@ teams: {
 - `node --test` (Node ≥ 18, sans dépendance) sur `store.js`, avec un stockage en mémoire. Ces tests couvrent les scénarios des specs qui portent sur les données.
 - Les scénarios d'interface (visibilité selon le rôle, messages) sont vérifiés manuellement dans le navigateur, avec une checklist reprise dans `tasks.md`.
 
+### D6 : Charte graphique
+
+L'interface reprend la charte de la page d'accueil de référence fournie par l'utilisateur (capture d'écran). Les couleurs ont été relevées par échantillonnage des pixels de la capture ; ce sont donc des valeurs approchées, à remplacer par les valeurs exactes du thème si on les obtient (par exemple depuis le code source Angular). Seuls les couleurs, la typographie et les formes sont repris : ni logo, ni nom de produit, ni illustrations.
+
+Tout est centralisé sous forme de variables CSS dans `:root` (`style.css`), pour être repris tel quel dans le thème Angular :
+
+| Variable | Valeur | Usage relevé sur la capture |
+|---|---|---|
+| `--couleur-bordeaux` | `#511326` | titres, texte fort, logo |
+| `--couleur-bordeaux-fonce` | `#450e21` | bas du dégradé des bandeaux |
+| `--couleur-bordeaux-vif` | `#710827` | haut du dégradé des bandeaux, barre latérale |
+| `--couleur-rouge` | `#f42b2d` | bouton principal, icônes actives |
+| `--couleur-rouge-texte` | `#c3192c` | mise en valeur dans les titres |
+| `--couleur-fond` | `#f7f3eb` | fond de page (crème) |
+| `--couleur-surface` | `#ffffff` | champs, puces, cartes claires |
+| `--couleur-bordure` | `#f0ebe4` | bordure des puces et champs |
+| `--couleur-rose-pale` | `#f8e3ea` | fond des pastilles d'icône |
+| `--couleur-saumon` | `#f9bdb6` | accent décoratif |
+| `--couleur-beige` | `#ecd9cb` | accent décoratif |
+| `--couleur-texte-doux` | `#625b59` | texte secondaire, placeholders |
+| `--couleur-texte-inverse` | `#fadee0` | texte secondaire sur fond bordeaux |
+
+Formes et composants :
+- **Bouton principal** : fond `--couleur-rouge`, texte bordeaux foncé en gras, forme pilule (`border-radius: 999px`), padding généreux (environ 12px × 32px).
+- **Bouton secondaire / puce** : fond blanc, bordure fine `--couleur-bordure`, texte bordeaux en gras, forme pilule.
+- **Champ de saisie** : fond blanc, forme pilule, ombre très légère.
+- **Bandeau / carte mise en avant** : dégradé bordeaux (`--couleur-bordeaux-vif` → `--couleur-bordeaux-fonce`), grands coins arrondis (environ 32px), texte blanc, pastille d'icône rouge carrée arrondie.
+- **Sélecteur à onglets** (utilisé pour le choix de la note) : conteneur pilule semi-transparent sur fond bordeaux, option active sur fond blanc.
+
+Typographie : police sans-serif géométrique, titres très gras (800) en bordeaux. La police exacte ne peut pas être identifiée à partir d'une capture ; on utilise **Inter** (Google Fonts), visuellement très proche, avec repli `system-ui, sans-serif` si la police ne se charge pas.
+
+- *Alternative écartée* : la police système seule. Elle évite toute ressource externe, mais le rendu s'éloigne de la charte. Le lien Google Fonts est la seule ressource externe de la page et la page reste utilisable sans lui.
+
 ## Risks / Trade-offs
 
 - [Données limitées au navigateur : chaque poste a ses propres données] → Le prototype s'utilise sur un poste partagé ou en démonstration. Cette limite est indiquée dans l'interface et dans le README, et elle disparaît avec le webservice.
 - [Rôle animateur déclaratif : n'importe qui peut modifier l'échelle ou le commentaire] → C'est accepté à ce stade (pas de gestion des utilisateurs). À traiter avec une vraie authentification lors de la migration.
 - [Effacement des données du navigateur = perte des données] → C'est accepté pour un prototype. L'export est hors périmètre.
+- [Couleurs et police approchées depuis une capture d'écran] → Toutes les valeurs sont des variables CSS dans un seul bloc `:root` : les corriger ne touche qu'un endroit.
 - [Modules ES non chargés en `file://`] → La commande de lancement est documentée dans le README.
 
 ## Migration Plan
