@@ -1,0 +1,30 @@
+# Mises à jour des dépendances, comme sur planning-poker : un passage par mois, des PR groupées
+# et un délai de 7 jours avant de proposer une version tout juste publiée.
+# Les correctifs de sécurité (Dependabot security updates, à activer dans les réglages du dépôt)
+# ne suivent ni ce calendrier ni ce délai.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      dev-dependances:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
