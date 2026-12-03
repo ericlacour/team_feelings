@@ -110,6 +110,11 @@ try {
   check('membre : sa note est présélectionnée', await page.isChecked('#note-6'));
   await shot('3-membre.png', { fullPage: true });
   await page.click('#bouton-deconnexion');
+  // Troisième vote sur « Sprint 1 », pour atteindre le seuil d'anonymat (change seuil-anonymat-resultats, D4)
+  await login('Bob', 'Licorne');
+  await page.click('label[for="note-5"]');
+  await page.click('#form-ressenti button');
+  await page.click('#bouton-deconnexion');
 
   // --- changement d'échelle après saisies ---
   await login('Carole', 'Licorne', true);
@@ -203,26 +208,27 @@ try {
     tendance: document.getElementById('resultats-tendance').hidden ? '' : document.getElementById('resultats-tendance').textContent,
     tendanceDetail: document.getElementById('resultats-tendance').getAttribute('aria-label') ?? '',
     vide: document.getElementById('resultats-vide').hidden ? '' : document.getElementById('resultats-vide').textContent,
+    attente: document.getElementById('resultats-attente').hidden ? '' : document.getElementById('resultats-attente-message').textContent,
+    attenteVotants: document.getElementById('resultats-attente').hidden ? '' : document.getElementById('resultats-attente-votants').textContent,
+    contenu: !document.getElementById('resultats-contenu').hidden,
     choix: document.getElementById('resultats-sprint').selectedOptions[0]?.textContent ?? '',
   }));
   check('résultats : bloc visible pour l\'animateur', await page.isVisible('#bloc-resultats'));
   await page.waitForTimeout(800); // fin de l'animation de la jauge
   let r = await resultats();
   check(`résultats : sprint en cours par défaut (${r.choix})`, r.choix === 'Sprint 2 - revue et démo PI4 (en cours)');
-  check(`résultats : 1 vote, moyenne 8,0 sur 10 (${r.votes} ${r.moyenne} ${r.sur})`, r.votes === '1 vote' && r.moyenne === '8,0' && r.sur === 'sur 10');
-  check(`jauge : remplie jusqu'à la moyenne (${r.arc} segments pleins sur 9, de 1 à 8)`, r.arc === 7);
-  check(`humeur : 8,0 sur 10 → « Bonne humeur » (${r.humeur})`, r.humeur === 'Bonne humeur');
-  check(`tendance : 8,0 contre 6,3 au Sprint 1 → « ▲ +1,7 » (${r.tendance} / ${r.tendanceDetail})`, r.tendance === '▲ +1,7' && r.tendanceDetail === 'Hausse de 1,7 par rapport à Sprint 1 (6,3)');
-  check('jetons : 10 notes, un jeton sur la note 8, texte accessible « note 8 : 1 vote »', r.barres === 10 && r.jetons[7] === 1 && r.jetons.reduce((a, b) => a + b, 0) === 1 && r.lecteur[7] === 'note 8 : 1 vote' && r.lecteur[0] === 'note 1 : 0 vote');
-  check('résultats : votants sans note', r.votants === 'Ont voté : Carole' && !/\d/.test(r.votants));
+  check(`seuil : 1 vote → « encore 2 votes à recueillir » (${r.attente})`, r.attente === 'Résultats visibles à partir de 3 votes : encore 2 votes à recueillir.');
+  check(`seuil : votants affichés, ni jauge, ni humeur, ni tendance, ni jetons (${r.attenteVotants})`,
+    r.attenteVotants === 'Ont voté : Carole' && !r.contenu && !(await page.isVisible('#resultats-arc')) && !(await page.isVisible('#resultats-humeur'))
+      && !(await page.isVisible('#resultats-tendance')) && !(await page.isVisible('#resultats-jetons')));
 
   await page.selectOption('#resultats-sprint', 'Sprint 1');
   r = await resultats();
-  check(`résultats : sprint précédent, 3 sur 7 et 6 sur 7 convertis → moyenne 6,3 sur 10 (${r.moyenne})`, r.moyenne === '6,3' && r.votes === '2 votes');
-  check(`premier sprint : aucune tendance, humeur « Correct » (${r.tendance} / ${r.humeur})`, r.tendance === '' && r.humeur === 'Correct');
-  check(`résultats : mention « 2 notes converties » (${r.conversion})`, r.conversion === '2 notes converties depuis une autre échelle');
-  check('résultats : notes converties rangées sur 4 et 9', r.lecteur[3] === 'note 4 : 1 vote' && r.lecteur[8] === 'note 9 : 1 vote');
-  check('résultats : votants du sprint précédent triés', r.votants === 'Ont voté : Alice, Carole');
+  check(`résultats : sprint précédent, 3, 6 et 5 sur 7 convertis → moyenne 6,5 sur 10 (${r.moyenne})`, r.moyenne === '6,5' && r.votes === '3 votes');
+  check(`premier sprint : aucune tendance, humeur « Bonne humeur » (${r.tendance} / ${r.humeur})`, r.tendance === '' && r.humeur === 'Bonne humeur');
+  check(`résultats : mention « 3 notes converties » (${r.conversion})`, r.conversion === '3 notes converties depuis une autre échelle');
+  check('jetons : 10 notes, notes converties rangées sur 4, 7 et 9', r.barres === 10 && r.lecteur[3] === 'note 4 : 1 vote' && r.lecteur[6] === 'note 7 : 1 vote' && r.lecteur[8] === 'note 9 : 1 vote');
+  check('résultats : votants du sprint précédent triés', r.votants === 'Ont voté : Alice, Bob, Carole');
   check('résultats : le sprint de saisie reste le sprint en cours', (await text('#titre-ressenti')) === 'Sprint 2 - revue et démo PI4');
   await page.selectOption('#resultats-sprint', 'Sprint 2 - revue et démo PI4');
 
@@ -246,15 +252,23 @@ try {
   check('membre : aucun bloc Résultats', !(await onglet2.isVisible('#bloc-resultats')) && !(await onglet2.isVisible('#resultats-moyenne')));
   await onglet2.click('label[for="note-5"]');
   await onglet2.click('#form-ressenti button');
-  await page.waitForFunction(() => document.getElementById('resultats-votes').textContent.startsWith('2 votes'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForFunction(() => document.getElementById('resultats-attente-message').textContent.includes('encore 1 vote'), null, { timeout: 3000 }).catch(() => {});
   r = await resultats();
-  check(`autre onglet : résultats mis à jour sans rechargement (${r.votes}, ${r.moyenne})`, r.votes === '2 votes' && r.moyenne === '6,5');
+  check(`autre onglet : attente mise à jour sans rechargement (${r.attente} / ${r.attenteVotants})`,
+    r.attente === 'Résultats visibles à partir de 3 votes : encore 1 vote à recueillir.' && r.attenteVotants === 'Ont voté : Carole, Dan' && !r.contenu);
   await onglet2.click('#bouton-deconnexion');
-  for (const [pseudo, note] of [['Émilie-Rose', 9], ['François-Xavier', 7], ['Gwendoline', 10], ['Hippolyte', 6]]) await voteOnglet2(pseudo, note);
+  await voteOnglet2('Émilie-Rose', 9);
+  await page.waitForFunction(() => document.getElementById('resultats-votes').textContent.startsWith('3 votes'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(800); // fin de l'animation de la jauge
+  r = await resultats();
+  check(`seuil atteint au 3e vote : résultats affichés sans rechargement (${r.votes}, ${r.moyenne}, ${r.humeur}, ${r.tendance}, ${r.arc} segments)`,
+    r.contenu && r.attente === '' && r.votes === '3 votes' && r.moyenne === '7,3' && r.humeur === 'Bonne humeur' && r.tendance === '▲ +0,8' && r.arc === 7
+      && r.jetons.reduce((a, b) => a + b, 0) === 3);
+  for (const [pseudo, note] of [['François-Xavier', 7], ['Gwendoline', 10], ['Hippolyte', 6]]) await voteOnglet2(pseudo, note);
   await onglet2.close();
   await page.waitForFunction(() => document.getElementById('resultats-votes').textContent.startsWith('6 votes'), null, { timeout: 3000 }).catch(() => {});
   r = await resultats();
-  check(`résultats : 6 votes, moyenne 7,5 (${r.votes}, ${r.moyenne})`, r.votes === '6 votes' && r.moyenne === '7,5' && r.tendance === '▲ +1,2');
+  check(`résultats : 6 votes, moyenne 7,5 (${r.votes}, ${r.moyenne})`, r.votes === '6 votes' && r.moyenne === '7,5' && r.tendance === '▲ +1,0');
 
   // Cas le plus chargé : échelle 10, commentaire 200 caractères, messages, 6 votants — aucun défilement
   const charge = await page.evaluate(() => ({

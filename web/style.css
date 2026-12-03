@@ -384,6 +384,9 @@ body {
   max-width: 60%;
 }
 .resultats-vide { margin: 0; color: var(--muted-foreground); }
+.resultats-attente { display: grid; gap: 4px; }
+.resultats-attente p { margin: 0; }
+.resultats-attente-message { font-weight: 600; color: var(--violine); }
 
 /* Jauge d'humeur, tendance et jetons (change jauge-humeur-resultats, D6) */
 .resultats-corps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 28px; }

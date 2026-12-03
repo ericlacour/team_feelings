@@ -3,7 +3,7 @@ Ressenti de l'équipe après un sprint
 
 ## Prototype web (page statique)
 
-En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et note son ressenti sur une échelle de 1 à X. L'animateur règle X (de 3 à 10) pour l'équipe, ouvre le sprint par son libellé et rédige un commentaire global.
+En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et note son ressenti sur une échelle de 1 à X. L'animateur règle X (de 3 à 10) pour l'équipe, ouvre le sprint par son libellé et rédige un commentaire global. L'animateur suit les résultats du sprint (moyenne en jauge, humeur, tendance, répartition et votants) ; pour préserver l'anonymat, la moyenne et la répartition n'apparaissent qu'à partir de 3 votes.
 
 **Lancer l'application** (les modules JavaScript ne se chargent pas en ouvrant le fichier par double-clic) :
 
@@ -25,7 +25,7 @@ puis ouvrir http://localhost:8000. Sans Python, `npx serve web -l 8000` fonction
 npm test
 ```
 
-**Lancer le parcours complet dans un navigateur** (Playwright, 64 vérifications des scénarios d'interface). Préparation, une seule fois :
+**Lancer le parcours complet dans un navigateur** (Playwright, 61 vérifications des scénarios d'interface). Préparation, une seule fois :
 
 ```bash
 npm install

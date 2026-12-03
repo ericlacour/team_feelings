@@ -2,7 +2,7 @@
 // openspec/changes/saisie-ressenti-sprint (connexion, pilotage-sprint, ressenti-sprint).
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, createMemoryStorage, normalize, StoreError, DATA_KEY, SPRINT_LABEL_MAX, COMMENT_MAX, convertNote } from '../web/store.js';
+import { createStore, createMemoryStorage, normalize, StoreError, DATA_KEY, SPRINT_LABEL_MAX, COMMENT_MAX, convertNote, ANONYMITY_MIN } from '../web/store.js';
 
 let storage;
 let store;
@@ -274,10 +274,10 @@ describe('résultats — calcul', () => {
     assert.equal(r.average.toFixed(1), '3.7');
   });
 
-  test('aucun vote : moyenne nulle, répartition à zéro', async () => {
+  test('aucun vote : moyenne et répartition nulles', async () => {
     const r = await store.getSprintResults('Licorne', 'Sprint 12');
     assert.deepEqual({ votes: r.votes, average: r.average, distribution: r.distribution, voters: r.voters },
-      { votes: 0, average: null, distribution: [0, 0, 0, 0, 0], voters: [] });
+      { votes: 0, average: null, distribution: null, voters: [] });
   });
 
   test('conversion linéaire : extrêmes conservés, 4 sur 5 → 7,75 sur 10', () => {
@@ -287,10 +287,11 @@ describe('résultats — calcul', () => {
     assert.equal(convertNote(10, 10, 5), 5);
   });
 
-  test('5 sur 5 et 4 sur 10 : moyenne 7 sur 10, 1 note convertie', async () => {
+  test('5 sur 5, 4 et 7 sur 10 : moyenne 7 sur 10, 1 note convertie', async () => {
     await vote('Alice', 5);
     await store.setScale('Licorne', 10);
     await vote('Bob', 4);
+    await vote('Carole', 7);
     const r = await store.getSprintResults('Licorne', 'Sprint 12');
     assert.equal(r.average, 7);
     assert.equal(r.convertedCount, 1);
@@ -299,24 +300,27 @@ describe('résultats — calcul', () => {
     assert.equal(r.distribution.length, 10);
   });
 
-  test('4 sur 5 converti en 7,75 : rangé sur la note 8', async () => {
+  test('4 sur 5 converti en 7,75 : rangé sur la note 8, moyenne 3,25 avec deux 1 sur 10', async () => {
     await vote('Alice', 4);
     await store.setScale('Licorne', 10);
+    await vote('Bob', 1);
+    await vote('Carole', 1);
     const r = await store.getSprintResults('Licorne', 'Sprint 12');
-    assert.equal(r.average, 7.75);
+    assert.equal(r.average, 3.25);
     assert.equal(r.distribution[7], 1);
+    assert.equal(r.distribution[0], 2);
   });
 
   test('votants triés sans tenir compte de la casse, sans aucune note', async () => {
     await vote('Bob', 1); await vote('alice', 2); await vote('Carole', 5);
     const r = await store.getSprintResults('Licorne', 'Sprint 12');
     assert.deepEqual(r.voters, ['alice', 'Bob', 'Carole']);
-    assert.deepEqual(Object.keys(r).sort(), ['average', 'convertedCount', 'distribution', 'label', 'previous', 'scale', 'voters', 'votes']);
+    assert.deepEqual(Object.keys(r).sort(), ['average', 'convertedCount', 'distribution', 'label', 'masked', 'missing', 'previous', 'scale', 'voters', 'votes']);
     assert.ok(r.voters.every((v) => typeof v === 'string'));
   });
 
   test('sprint précédent : résultats sur l\'échelle actuelle', async () => {
-    await vote('Alice', 5);
+    await vote('Alice', 5); await vote('Bob', 5); await vote('Carole', 5);
     await store.openSprint('Licorne', 'Sprint 13');
     await store.setScale('Licorne', 10);
     const r = await store.getSprintResults('Licorne', 'Sprint 12');
@@ -341,13 +345,14 @@ describe('résultats — sprint précédent (tendance)', () => {
     assert.equal(r.previous, null);
   });
 
-  test('précédent avec votes : libellé et moyenne', async () => {
+  test('précédent avec 3 votes : libellé et moyenne', async () => {
     await store.saveFeeling('Licorne', 'Sprint 12', 'Alice', 2);
     await store.saveFeeling('Licorne', 'Sprint 12', 'Bob', 3);
+    await store.saveFeeling('Licorne', 'Sprint 12', 'Carole', 3);
     await store.openSprint('Licorne', 'Sprint 13');
     await store.saveFeeling('Licorne', 'Sprint 13', 'Alice', 5);
     const r = await store.getSprintResults('Licorne', 'Sprint 13');
-    assert.deepEqual(r.previous, { label: 'Sprint 12', average: 2.5 });
+    assert.deepEqual(r.previous, { label: 'Sprint 12', average: 8 / 3 });
     assert.equal((await store.getSprintResults('Licorne', 'Sprint 12')).previous, null);
   });
 
@@ -358,10 +363,64 @@ describe('résultats — sprint précédent (tendance)', () => {
   });
 
   test('moyenne du précédent convertie à l\'échelle actuelle', async () => {
-    await store.saveFeeling('Licorne', 'Sprint 12', 'Alice', 4); // 4 sur 5
+    for (const pseudo of ['Alice', 'Bob', 'Carole']) await store.saveFeeling('Licorne', 'Sprint 12', pseudo, 4); // 4 sur 5
     await store.openSprint('Licorne', 'Sprint 13');
     await store.setScale('Licorne', 10);
     const r = await store.getSprintResults('Licorne', 'Sprint 13');
     assert.equal(r.previous.average, 7.75);
+  });
+});
+
+describe('résultats — seuil d\'anonymat', () => {
+  beforeEach(async () => {
+    await store.joinTeam('Licorne');
+    await store.openSprint('Licorne', 'Sprint 12');
+  });
+
+  const vote = (pseudo, note, sprint = 'Sprint 12') => store.saveFeeling('Licorne', sprint, pseudo, note);
+  const results = (sprint = 'Sprint 12') => store.getSprintResults('Licorne', sprint);
+
+  test('seuil fixé à 3 votes', () => {
+    assert.equal(ANONYMITY_MIN, 3);
+  });
+
+  for (const [count, missing] of [[0, 3], [1, 2], [2, 1]]) {
+    test(`${count} vote(s) : ni moyenne ni répartition, ${missing} manquant(s)`, async () => {
+      for (let i = 0; i < count; i++) await vote(`P${i}`, 4);
+      const r = await results();
+      assert.deepEqual(
+        { votes: r.votes, average: r.average, distribution: r.distribution, masked: r.masked, missing: r.missing },
+        { votes: count, average: null, distribution: null, masked: true, missing },
+      );
+      assert.equal(r.voters.length, count);
+    });
+  }
+
+  test('3 votes : moyenne et répartition renvoyées', async () => {
+    await vote('A', 3); await vote('B', 4); await vote('C', 5);
+    const r = await results();
+    assert.deepEqual(
+      { average: r.average, distribution: r.distribution, masked: r.masked, missing: r.missing },
+      { average: 4, distribution: [0, 0, 1, 1, 1], masked: false, missing: 0 },
+    );
+  });
+
+  test('sprint précédent à 2 votes : moyenne du précédent nulle', async () => {
+    await vote('A', 3); await vote('B', 4);
+    await store.openSprint('Licorne', 'Sprint 13');
+    await vote('A', 3, 'Sprint 13'); await vote('B', 4, 'Sprint 13'); await vote('C', 5, 'Sprint 13');
+    const r = await results('Sprint 13');
+    assert.deepEqual(r.previous, { label: 'Sprint 12', average: null });
+    assert.equal(r.average, 4);
+  });
+
+  test('conversion sous le seuil : nombre de notes converties renvoyé, sans moyenne', async () => {
+    await vote('Alice', 5);
+    await store.setScale('Licorne', 10);
+    await vote('Bob', 4);
+    const r = await results();
+    assert.equal(r.convertedCount, 1);
+    assert.equal(r.average, null);
+    assert.equal(r.distribution, null);
   });
 });
