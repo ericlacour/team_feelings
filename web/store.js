@@ -27,6 +27,39 @@ export function convertNote(note, fromScale, toScale) {
   return 1 + ((note - 1) * (toScale - 1)) / (fromScale - 1);
 }
 
+/**
+ * Sprints d'une équipe, du plus récemment ouvert au plus ancien.
+ * Les sprints sans date (créés avant l'enregistrement de openedAt) sont placés à la fin.
+ */
+function sortedSprints(team) {
+  const entries = Object.entries(team.sprints).map(([key, sprint], index) => ({ key, sprint, index }));
+  entries.sort((a, b) => {
+    const da = a.sprint.openedAt ?? '';
+    const db = b.sprint.openedAt ?? '';
+    if (da !== db) return da < db ? 1 : -1;
+    return b.index - a.index;
+  });
+  return entries;
+}
+
+/** Agrégats d'un sprint sur l'échelle donnée, sans jamais associer un pseudo à sa note. */
+function computeResults(sprint, scale) {
+  const distribution = new Array(scale).fill(0);
+  const voters = [];
+  let total = 0;
+  let convertedCount = 0;
+  for (const feeling of Object.values(sprint.feelings)) {
+    const value = convertNote(feeling.note, feeling.scale, scale);
+    if (feeling.scale !== scale) convertedCount += 1;
+    total += value;
+    distribution[Math.min(scale, Math.max(1, Math.round(value))) - 1] += 1;
+    voters.push(feeling.pseudo);
+  }
+  voters.sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+  const votes = voters.length;
+  return { label: sprint.label, scale, votes, average: votes ? total / votes : null, distribution, voters, convertedCount };
+}
+
 /** Erreur métier : son message est destiné à être affiché tel quel. */
 export class StoreError extends Error {
   constructor(message) {
@@ -172,14 +205,7 @@ export function createStore(storage, { now = () => new Date() } = {}) {
     async listSprints(teamName) {
       const data = load();
       const team = findTeam(data, teamName);
-      const entries = Object.entries(team.sprints).map(([key, sprint], index) => ({ key, sprint, index }));
-      entries.sort((a, b) => {
-        const da = a.sprint.openedAt ?? '';
-        const db = b.sprint.openedAt ?? '';
-        if (da !== db) return da < db ? 1 : -1;
-        return b.index - a.index;
-      });
-      return entries.map(({ key, sprint }) => ({ label: sprint.label, current: key === team.currentSprint }));
+      return sortedSprints(team).map(({ key, sprint }) => ({ label: sprint.label, current: key === team.currentSprint }));
     },
 
     /**
@@ -190,28 +216,12 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       const data = load();
       const team = findTeam(data, teamName);
       const sprint = findSprint(team, sprintLabel);
-      const scale = team.scale;
-      const distribution = new Array(scale).fill(0);
-      const voters = [];
-      let total = 0;
-      let convertedCount = 0;
-      for (const feeling of Object.values(sprint.feelings)) {
-        const value = convertNote(feeling.note, feeling.scale, scale);
-        if (feeling.scale !== scale) convertedCount += 1;
-        total += value;
-        distribution[Math.min(scale, Math.max(1, Math.round(value))) - 1] += 1;
-        voters.push(feeling.pseudo);
-      }
-      voters.sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
-      const votes = voters.length;
+      // Sprint ouvert juste avant (ordre de listSprints) : sert à la tendance (change jauge-humeur-resultats, D1)
+      const order = sortedSprints(team);
+      const before = order[order.findIndex((entry) => entry.sprint === sprint) + 1];
       return {
-        label: sprint.label,
-        scale,
-        votes,
-        average: votes ? total / votes : null,
-        distribution,
-        voters,
-        convertedCount,
+        ...computeResults(sprint, team.scale),
+        previous: before ? { label: before.sprint.label, average: computeResults(before.sprint, team.scale).average } : null,
       };
     },
 

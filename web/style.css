@@ -385,32 +385,54 @@ body {
 }
 .resultats-vide { margin: 0; color: var(--muted-foreground); }
 
-.resultats-corps { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
-.resultats-chiffres { flex: 1 1 180px; min-width: 0; }
-.resultats-chiffres p { margin: 0; }
-.resultats-moyenne { color: var(--violine); line-height: 1.1; }
-#resultats-moyenne { font-size: 32px; font-weight: 700; }
-.resultats-sur { font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
-.resultats-votes { font-size: 12px; color: var(--muted-foreground); }
-.resultats-conversion { font-size: 11px; color: var(--cavalier); }
-
-.histogramme {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Jauge d'humeur, tendance et jetons (change jauge-humeur-resultats, D6) */
+.resultats-corps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 28px; }
+.resultats-corps p { margin: 0; }
+.resultats-jauge { flex: none; display: grid; justify-items: center; gap: 8px; }
+.jauge { position: relative; width: 172px; }
+.jauge-arc { display: block; width: 172px; height: 96px; overflow: visible; }
+.jauge-borne { font-size: 11px; font-weight: 600; fill: var(--muted-foreground); }
+.jauge-centre {
+  position: absolute; left: 0; right: 0; top: 34px;
+  display: grid; justify-items: center; line-height: 1.1;
 }
-.histogramme-note { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 26px; }
-.histogramme-effectif { font-size: 11px; font-weight: 700; color: var(--cavalier); min-height: 14px; line-height: 14px; }
-.histogramme-barre { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: var(--cavalier); }
-.histogramme-barre.vide { background: var(--ble); }
-.histogramme-max .histogramme-barre { background: var(--violine); }
-.histogramme-valeur { font-size: 11px; color: var(--muted-foreground); line-height: 16px; }
+.resultats-moyenne { color: var(--violine); white-space: nowrap; }
+#resultats-moyenne { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.resultats-sur { font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+.resultats-votes { font-size: 11px; color: var(--muted-foreground); }
+.resultats-conversion { font-size: 11px; color: var(--cavalier); text-align: center; }
+
+.resultats-humeur-ligne { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.humeur {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 10px 2px 3px; border-radius: var(--radius-full);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.humeur-visage { width: 18px; height: 18px; flex: none; }
+.tendance {
+  padding: 2px 8px; border-radius: var(--radius-full);
+  font-size: 11px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: help;
+}
+.tendance-hausse { background: var(--success-soft); color: #1f7a44; }
+.tendance-baisse { background: var(--danger-soft); color: #b3201c; }
+.tendance-stable { background: var(--page); color: var(--muted-foreground); }
+
+.resultats-repartition { flex: 1 1 220px; min-width: 0; display: grid; gap: 6px; }
+.jetons { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 4px; }
+.jetons li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 3px; }
+.jetons-pile { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 3px; height: 82px; }
+.jeton {
+  width: 13px; height: 13px; border-radius: 50%; flex: none;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+  animation: jeton-tombe 0.35s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+.jeton-plus { font-size: 10px; font-weight: 700; line-height: 13px; color: var(--muted-foreground); }
+.jeton-vide { width: 13px; height: 2px; border-radius: 2px; background: var(--ble); }
+.jetons-note { font-size: 11px; font-weight: 600; color: var(--muted-foreground); line-height: 14px; font-variant-numeric: tabular-nums; }
+@keyframes jeton-tombe { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .resultats-votants {
-  margin: 4px 0 0 !important;
+  margin: 0 !important;
   font-size: 12px;
   color: var(--texte-teinte);
   display: -webkit-box;

@@ -6,8 +6,8 @@
   <title>Ressenti d'équipe</title>
   <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
        (le même numéro figure dans l'import de store.js, en tête de app.js). -->
-  <link rel="stylesheet" href="style.css?v=7">
-  <script type="module" src="app.js?v=7"></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script type="module" src="app.js?v=8"></script>
   <script>
     // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
     window.addEventListener('load', function () {
@@ -101,14 +101,26 @@
             <select id="resultats-sprint" class="saisie saisie-select"></select>
           </div>
           <p id="resultats-vide" class="resultats-vide" hidden></p>
+          <!-- Jauge d'humeur, tendance et jetons (change jauge-humeur-resultats) -->
           <div id="resultats-contenu" class="resultats-corps" hidden>
-            <div class="resultats-chiffres">
-              <p class="resultats-moyenne"><span id="resultats-moyenne"></span> <span id="resultats-sur" class="resultats-sur"></span></p>
-              <p id="resultats-votes" class="resultats-votes"></p>
+            <div class="resultats-jauge">
+              <div class="jauge">
+                <svg id="resultats-arc" class="jauge-arc" viewBox="0 0 172 96" aria-hidden="true"></svg>
+                <p class="jauge-centre">
+                  <span class="resultats-moyenne"><span id="resultats-moyenne"></span> <span id="resultats-sur" class="resultats-sur"></span></span>
+                  <span id="resultats-votes" class="resultats-votes"></span>
+                </p>
+              </div>
+              <p class="resultats-humeur-ligne">
+                <span id="resultats-humeur" class="humeur"></span>
+                <span id="resultats-tendance" class="tendance" hidden></span>
+              </p>
               <p id="resultats-conversion" class="resultats-conversion" hidden></p>
+            </div>
+            <div class="resultats-repartition">
+              <ol id="resultats-jetons" class="jetons" aria-label="Répartition des notes"></ol>
               <p id="resultats-votants" class="resultats-votants" hidden></p>
             </div>
-            <ol id="resultats-histogramme" class="histogramme" aria-label="Répartition des notes"></ol>
           </div>
         </section>
 

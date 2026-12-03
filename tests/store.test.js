@@ -311,7 +311,7 @@ describe('résultats — calcul', () => {
     await vote('Bob', 1); await vote('alice', 2); await vote('Carole', 5);
     const r = await store.getSprintResults('Licorne', 'Sprint 12');
     assert.deepEqual(r.voters, ['alice', 'Bob', 'Carole']);
-    assert.deepEqual(Object.keys(r).sort(), ['average', 'convertedCount', 'distribution', 'label', 'scale', 'voters', 'votes']);
+    assert.deepEqual(Object.keys(r).sort(), ['average', 'convertedCount', 'distribution', 'label', 'previous', 'scale', 'voters', 'votes']);
     assert.ok(r.voters.every((v) => typeof v === 'string'));
   });
 
@@ -327,5 +327,41 @@ describe('résultats — calcul', () => {
 
   test('sprint inexistant refusé', async () => {
     await assert.rejects(store.getSprintResults('Licorne', 'Sprint 99'), StoreError);
+  });
+});
+
+describe('résultats — sprint précédent (tendance)', () => {
+  beforeEach(async () => {
+    await store.joinTeam('Licorne');
+    await store.openSprint('Licorne', 'Sprint 12');
+  });
+
+  test('premier sprint : aucun précédent', async () => {
+    const r = await store.getSprintResults('Licorne', 'Sprint 12');
+    assert.equal(r.previous, null);
+  });
+
+  test('précédent avec votes : libellé et moyenne', async () => {
+    await store.saveFeeling('Licorne', 'Sprint 12', 'Alice', 2);
+    await store.saveFeeling('Licorne', 'Sprint 12', 'Bob', 3);
+    await store.openSprint('Licorne', 'Sprint 13');
+    await store.saveFeeling('Licorne', 'Sprint 13', 'Alice', 5);
+    const r = await store.getSprintResults('Licorne', 'Sprint 13');
+    assert.deepEqual(r.previous, { label: 'Sprint 12', average: 2.5 });
+    assert.equal((await store.getSprintResults('Licorne', 'Sprint 12')).previous, null);
+  });
+
+  test('précédent sans vote : moyenne nulle', async () => {
+    await store.openSprint('Licorne', 'Sprint 13');
+    const r = await store.getSprintResults('Licorne', 'Sprint 13');
+    assert.deepEqual(r.previous, { label: 'Sprint 12', average: null });
+  });
+
+  test('moyenne du précédent convertie à l\'échelle actuelle', async () => {
+    await store.saveFeeling('Licorne', 'Sprint 12', 'Alice', 4); // 4 sur 5
+    await store.openSprint('Licorne', 'Sprint 13');
+    await store.setScale('Licorne', 10);
+    const r = await store.getSprintResults('Licorne', 'Sprint 13');
+    assert.equal(r.previous.average, 7.75);
   });
 });
