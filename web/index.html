@@ -6,8 +6,8 @@
   <title>Ressenti d'équipe</title>
   <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
        (le même numéro figure dans l'import de store.js, en tête de app.js). -->
-  <link rel="stylesheet" href="style.css?v=8">
-  <script type="module" src="app.js?v=8"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script type="module" src="app.js?v=9"></script>
   <script>
     // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
     window.addEventListener('load', function () {
@@ -101,6 +101,12 @@
             <select id="resultats-sprint" class="saisie saisie-select"></select>
           </div>
           <p id="resultats-vide" class="resultats-vide" hidden></p>
+          <!-- Sous le seuil d'anonymat : votants et votes manquants, sans moyenne ni répartition (change seuil-anonymat-resultats, D2) -->
+          <div id="resultats-attente" class="resultats-attente" hidden>
+            <p id="resultats-attente-message" class="resultats-attente-message"></p>
+            <p id="resultats-attente-votants" class="resultats-votants"></p>
+            <p id="resultats-attente-conversion" class="resultats-conversion" hidden></p>
+          </div>
           <!-- Jauge d'humeur, tendance et jetons (change jauge-humeur-resultats) -->
           <div id="resultats-contenu" class="resultats-corps" hidden>
             <div class="resultats-jauge">

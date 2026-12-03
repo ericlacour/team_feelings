@@ -8,6 +8,7 @@ export const SCALE_MAX = 10;
 export const DEFAULT_SCALE = 5;
 export const SPRINT_LABEL_MAX = 30;
 export const COMMENT_MAX = 200;
+export const ANONYMITY_MIN = 3; // nombre de votes à partir duquel les résultats d'un sprint sont visibles
 
 /** Clé de comparaison : sans espaces en début/fin et sans tenir compte de la casse. */
 export function normalize(value) {
@@ -57,7 +58,20 @@ function computeResults(sprint, scale) {
   }
   voters.sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
   const votes = voters.length;
-  return { label: sprint.label, scale, votes, average: votes ? total / votes : null, distribution, voters, convertedCount };
+  // Seuil d'anonymat (change seuil-anonymat-resultats, D1) : sous ANONYMITY_MIN votes, ni moyenne ni répartition
+  // ne quittent la couche données, pour ne pas révéler de note individuelle.
+  const masked = votes < ANONYMITY_MIN;
+  return {
+    label: sprint.label,
+    scale,
+    votes,
+    average: masked ? null : total / votes,
+    distribution: masked ? null : distribution,
+    voters,
+    convertedCount,
+    masked,
+    missing: Math.max(0, ANONYMITY_MIN - votes),
+  };
 }
 
 /** Erreur métier : son message est destiné à être affiché tel quel. */

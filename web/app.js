@@ -1,6 +1,6 @@
 // Interface — voir design.md, décision D4. Tout accès aux données passe par store.js.
 // ?v= : même numéro de version que dans index.html (évite un store.js ancien resté en cache).
-import { createStore, createMemoryStorage, DATA_KEY, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=8';
+import { createStore, createMemoryStorage, DATA_KEY, ANONYMITY_MIN, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=9';
 
 const SESSION_KEY = 'team_feelings.session';
 
@@ -164,7 +164,7 @@ async function refreshResults() {
   if (!sprints.length) {
     select.hidden = true;
     $('resultats-contenu').hidden = true;
-    $('resultats-votants').hidden = true;
+    $('resultats-attente').hidden = true;
     showEmptyResults("Aucun sprint n'a encore été ouvert.");
     return;
   }
@@ -340,15 +340,47 @@ function renderTokens(distribution) {
   $('resultats-jetons').replaceChildren(...items);
 }
 
+// Votants (jamais leurs notes) : deux lignes au plus, le reste résumé par « et N autres »
+function renderVoters(element, voters) {
+  const shown = [];
+  let length = 0;
+  for (const pseudo of voters) {
+    if (shown.length && length + pseudo.length + 2 > VOTANTS_MAX_CARACTERES) break;
+    shown.push(pseudo);
+    length += pseudo.length + 2;
+  }
+  const others = voters.length - shown.length;
+  element.textContent = `Ont voté : ${shown.join(', ')}${others ? ` et ${plural(others, 'autre', 'autres')}` : ''}`;
+  element.title = others ? voters.join(', ') : '';
+}
+
+function renderConversion(element, convertedCount) {
+  element.hidden = convertedCount === 0;
+  element.textContent = convertedCount === 1
+    ? '1 note convertie depuis une autre échelle'
+    : `${convertedCount} notes converties depuis une autre échelle`;
+}
+
+// Trois états exclusifs : aucun vote, en attente (sous le seuil d'anonymat), résultats (change seuil-anonymat-resultats, D2)
 function renderResults(results) {
-  const hasVotes = results.votes > 0;
-  $('resultats-vide').hidden = hasVotes;
-  $('resultats-contenu').hidden = !hasVotes;
-  $('resultats-votants').hidden = !hasVotes;
-  if (!hasVotes) {
-    showEmptyResults('Aucun vote enregistré pour ce sprint.');
+  const state = results.votes === 0 ? 'vide' : results.masked ? 'attente' : 'resultats';
+  $('resultats-vide').hidden = state !== 'vide';
+  $('resultats-attente').hidden = state !== 'attente';
+  $('resultats-contenu').hidden = state !== 'resultats';
+  $('resultats-votants').hidden = state !== 'resultats';
+
+  if (state !== 'resultats') {
+    // Au passage du seuil, la jauge repart de 1 et les jetons retombent (design D3)
     lastGauge = null;
     lastDistribution = '';
+    if (state === 'vide') {
+      showEmptyResults('Aucun vote enregistré pour ce sprint.');
+    } else {
+      $('resultats-attente-message').textContent =
+        `Résultats visibles à partir de ${ANONYMITY_MIN} votes : encore ${plural(results.missing, 'vote', 'votes')} à recueillir.`;
+      renderVoters($('resultats-attente-votants'), results.voters);
+      renderConversion($('resultats-attente-conversion'), results.convertedCount);
+    }
     return;
   }
 
@@ -356,28 +388,13 @@ function renderResults(results) {
   $('resultats-moyenne').textContent = formatAverage(results.average);
   $('resultats-sur').textContent = `sur ${results.scale}`;
   $('resultats-votes').textContent = plural(results.votes, 'vote', 'votes');
-  $('resultats-conversion').hidden = results.convertedCount === 0;
-  $('resultats-conversion').textContent = results.convertedCount === 1
-    ? '1 note convertie depuis une autre échelle'
-    : `${results.convertedCount} notes converties depuis une autre échelle`;
+  renderConversion($('resultats-conversion'), results.convertedCount);
 
   renderGauge(results.scale, results.average);
   renderMood(t);
   renderTrend(results);
   renderTokens(results.distribution);
-
-  // Votants (jamais leurs notes) : deux lignes au plus, le reste résumé par « et N autres »
-  const shown = [];
-  let length = 0;
-  for (const pseudo of results.voters) {
-    if (shown.length && length + pseudo.length + 2 > VOTANTS_MAX_CARACTERES) break;
-    shown.push(pseudo);
-    length += pseudo.length + 2;
-  }
-  const others = results.voters.length - shown.length;
-  const votants = $('resultats-votants');
-  votants.textContent = `Ont voté : ${shown.join(', ')}${others ? ` et ${plural(others, 'autre', 'autres')}` : ''}`;
-  votants.title = others ? results.voters.join(', ') : '';
+  renderVoters($('resultats-votants'), results.voters);
 }
 
 // --- Actions -----------------------------------------------------------------
