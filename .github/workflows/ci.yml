@@ -1,0 +1,65 @@
+# CI : specs OpenSpec, tests de la couche données et parcours navigateur, à chaque push sur main et sur chaque pull request.
+# Même organisation que le projet planning-poker (un job par vérification, annulation des exécutions dépassées).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Specs de référence et changes en cours conformes au format OpenSpec
+  openspec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npx --yes @fission-ai/openspec@2.3.0 validate --all --no-interactive
+        env:
+          OPENSPEC_TELEMETRY: 0
+
+  # Couche données (web/store.js) : node --test, sans dépendance
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+
+  # Parcours complet dans Chromium (tests/e2e/parcours.mjs), captures d'écran conservées en cas d'échec
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Navigateur Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Parcours de bout en bout
+        run: |
+          mkdir -p captures
+          npm run test:e2e -- --captures captures
+      - name: Captures du parcours en échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-captures
+          path: captures/
+          retention-days: 7

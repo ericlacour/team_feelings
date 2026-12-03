@@ -45,6 +45,8 @@ npm run test:e2e
 
 > Si la page reste vide ou affiche « La page n'a pas pu se charger » après une mise à jour, forcer le rechargement avec **Ctrl + F5** : le navigateur avait gardé d'anciens fichiers en cache. Pour les développeurs : augmenter le numéro `?v=` dans `web/index.html` et dans l'import de `web/app.js` à chaque livraison.
 
+**Intégration continue** (`.github/workflows/ci.yml`) : à chaque pull request et à chaque push sur `main`, GitHub vérifie les specs OpenSpec (`openspec`), les tests de la couche données (`store`) et le parcours navigateur (`e2e`). Dependabot (`.github/dependabot.yml`) propose chaque mois les mises à jour groupées des dépendances et des actions.
+
 Charte graphique : [`docs/charte-graphique-ovia.md`](docs/charte-graphique-ovia.md) (couleurs OVIA, police Aptos), appliquée dans `web/style.css`.
 
 Structure : `web/store.js` (données, seul module à remplacer lors de la migration), `web/app.js` (interface), `web/style.css` (charte graphique, variables CSS), `tests/` (tests `node --test` de la couche données, et `tests/e2e/` pour le parcours navigateur).
