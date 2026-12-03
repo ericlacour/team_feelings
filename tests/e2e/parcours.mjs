@@ -138,7 +138,7 @@ try {
     const parts = ['#titre-ressenti', '#ressenti-notes label', '#form-ressenti button'];
     if (mode === 'membre') parts.push('#commentaire-lecture');
     if (withPilotage) parts.push('#commentaire-texte');
-    if (withPilotage) parts.push('#bloc-pilotage');
+    if (withPilotage) parts.push('#bloc-pilotage', '#bloc-resultats');
     const missing = [];
     for (const sel of parts) if (!(await inViewport(sel))) missing.push(sel);
     check(`${label}${missing.length ? ` (hors écran : ${missing.join(', ')})` : ''}`, missing.length === 0);
@@ -188,11 +188,110 @@ try {
     mesures.messages === 2 && mesures.page <= mesures.ecran && !mesures.defilement);
   await shot('4-animateur-portable.png');
 
+  // --- résultats (spec resultats-sprint) ---
+  const resultats = () => page.evaluate(() => ({
+    moyenne: document.getElementById('resultats-moyenne').textContent,
+    sur: document.getElementById('resultats-sur').textContent,
+    votes: document.getElementById('resultats-votes').textContent,
+    conversion: document.getElementById('resultats-conversion').hidden ? '' : document.getElementById('resultats-conversion').textContent,
+    votants: document.getElementById('resultats-votants').textContent,
+    barres: document.querySelectorAll('#resultats-jetons li').length,
+    jetons: [...document.querySelectorAll('#resultats-jetons li')].map((li) => li.querySelectorAll('.jeton').length),
+    lecteur: [...document.querySelectorAll('#resultats-jetons .visuellement-cache')].map((e) => e.textContent),
+    arc: document.querySelectorAll('#resultats-arc .jauge-plein').length,
+    humeur: document.getElementById('resultats-humeur').textContent,
+    tendance: document.getElementById('resultats-tendance').hidden ? '' : document.getElementById('resultats-tendance').textContent,
+    tendanceDetail: document.getElementById('resultats-tendance').getAttribute('aria-label') ?? '',
+    vide: document.getElementById('resultats-vide').hidden ? '' : document.getElementById('resultats-vide').textContent,
+    choix: document.getElementById('resultats-sprint').selectedOptions[0]?.textContent ?? '',
+  }));
+  check('résultats : bloc visible pour l\'animateur', await page.isVisible('#bloc-resultats'));
+  await page.waitForTimeout(800); // fin de l'animation de la jauge
+  let r = await resultats();
+  check(`résultats : sprint en cours par défaut (${r.choix})`, r.choix === 'Sprint 2 - revue et démo PI4 (en cours)');
+  check(`résultats : 1 vote, moyenne 8,0 sur 10 (${r.votes} ${r.moyenne} ${r.sur})`, r.votes === '1 vote' && r.moyenne === '8,0' && r.sur === 'sur 10');
+  check(`jauge : remplie jusqu'à la moyenne (${r.arc} segments pleins sur 9, de 1 à 8)`, r.arc === 7);
+  check(`humeur : 8,0 sur 10 → « Bonne humeur » (${r.humeur})`, r.humeur === 'Bonne humeur');
+  check(`tendance : 8,0 contre 6,3 au Sprint 1 → « ▲ +1,7 » (${r.tendance} / ${r.tendanceDetail})`, r.tendance === '▲ +1,7' && r.tendanceDetail === 'Hausse de 1,7 par rapport à Sprint 1 (6,3)');
+  check('jetons : 10 notes, un jeton sur la note 8, texte accessible « note 8 : 1 vote »', r.barres === 10 && r.jetons[7] === 1 && r.jetons.reduce((a, b) => a + b, 0) === 1 && r.lecteur[7] === 'note 8 : 1 vote' && r.lecteur[0] === 'note 1 : 0 vote');
+  check('résultats : votants sans note', r.votants === 'Ont voté : Carole' && !/\d/.test(r.votants));
+
+  await page.selectOption('#resultats-sprint', 'Sprint 1');
+  r = await resultats();
+  check(`résultats : sprint précédent, 3 sur 7 et 6 sur 7 convertis → moyenne 6,3 sur 10 (${r.moyenne})`, r.moyenne === '6,3' && r.votes === '2 votes');
+  check(`premier sprint : aucune tendance, humeur « Correct » (${r.tendance} / ${r.humeur})`, r.tendance === '' && r.humeur === 'Correct');
+  check(`résultats : mention « 2 notes converties » (${r.conversion})`, r.conversion === '2 notes converties depuis une autre échelle');
+  check('résultats : notes converties rangées sur 4 et 9', r.lecteur[3] === 'note 4 : 1 vote' && r.lecteur[8] === 'note 9 : 1 vote');
+  check('résultats : votants du sprint précédent triés', r.votants === 'Ont voté : Alice, Carole');
+  check('résultats : le sprint de saisie reste le sprint en cours', (await text('#titre-ressenti')) === 'Sprint 2 - revue et démo PI4');
+  await page.selectOption('#resultats-sprint', 'Sprint 2 - revue et démo PI4');
+
+  // Second onglet du même navigateur : un membre vote, l'onglet de l'animateur se met à jour sans rechargement
+  const onglet2 = await page.context().newPage();
+  await onglet2.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  await onglet2.goto(URL_APP);
+  if (await onglet2.isVisible('#bouton-deconnexion')) await onglet2.click('#bouton-deconnexion');
+  const voteOnglet2 = async (pseudo, note) => {
+    await onglet2.fill('#connexion-pseudo', pseudo);
+    await onglet2.fill('#connexion-equipe', 'Licorne');
+    await onglet2.setChecked('#connexion-animateur', false);
+    await onglet2.click('#form-connexion button');
+    await onglet2.click(`label[for="note-${note}"]`);
+    await onglet2.click('#form-ressenti button');
+    await onglet2.click('#bouton-deconnexion');
+  };
+  await onglet2.fill('#connexion-pseudo', 'Dan');
+  await onglet2.fill('#connexion-equipe', 'Licorne');
+  await onglet2.click('#form-connexion button');
+  check('membre : aucun bloc Résultats', !(await onglet2.isVisible('#bloc-resultats')) && !(await onglet2.isVisible('#resultats-moyenne')));
+  await onglet2.click('label[for="note-5"]');
+  await onglet2.click('#form-ressenti button');
+  await page.waitForFunction(() => document.getElementById('resultats-votes').textContent.startsWith('2 votes'), null, { timeout: 3000 }).catch(() => {});
+  r = await resultats();
+  check(`autre onglet : résultats mis à jour sans rechargement (${r.votes}, ${r.moyenne})`, r.votes === '2 votes' && r.moyenne === '6,5');
+  await onglet2.click('#bouton-deconnexion');
+  for (const [pseudo, note] of [['Émilie-Rose', 9], ['François-Xavier', 7], ['Gwendoline', 10], ['Hippolyte', 6]]) await voteOnglet2(pseudo, note);
+  await onglet2.close();
+  await page.waitForFunction(() => document.getElementById('resultats-votes').textContent.startsWith('6 votes'), null, { timeout: 3000 }).catch(() => {});
+  r = await resultats();
+  check(`résultats : 6 votes, moyenne 7,5 (${r.votes}, ${r.moyenne})`, r.votes === '6 votes' && r.moyenne === '7,5' && r.tendance === '▲ +1,2');
+
+  // Cas le plus chargé : échelle 10, commentaire 200 caractères, messages, 6 votants — aucun défilement
+  const charge = await page.evaluate(() => ({
+    page: Math.ceil(document.querySelector('.page').getBoundingClientRect().bottom),
+    resultats: Math.ceil(document.getElementById('bloc-resultats').getBoundingClientRect().bottom),
+    defilement: document.documentElement.scrollHeight > window.innerHeight,
+    ecran: window.innerHeight,
+    messages: ['pilotage-message', 'ressenti-message'].filter((id) => document.getElementById(id).textContent.trim()).length,
+  }));
+  check(`portable 1366×600, Résultats avec 6 votants et messages : aucun défilement (contenu ${charge.page} px, Résultats jusqu'à ${charge.resultats} px, sur ${charge.ecran})`,
+    charge.messages === 2 && charge.resultats <= charge.ecran && charge.page <= charge.ecran && !charge.defilement);
+  await page.waitForTimeout(1000); // fin des animations (jauge, jetons) avant la capture
+  await shot('7-resultats-portable.png');
+
+  await page.fill('#sprint-libelle', 'Sprint 3');
+  await page.click('#form-sprint button');
+  r = await resultats();
+  check(`nouveau sprint : Résultats revenus au sprint en cours, sans vote (${r.choix} / ${r.vide})`, r.choix === 'Sprint 3 (en cours)' && r.vide === 'Aucun vote enregistré pour ce sprint.');
+  await page.fill('#sprint-libelle', 'Sprint 2 - revue et démo PI4');
+  await page.click('#form-sprint button');
+  await page.click('#bouton-deconnexion');
+  await login('Zoé', 'Zèbre', true);
+  r = await resultats();
+  check(`équipe sans sprint : « Aucun sprint n'a encore été ouvert. » (${r.vide})`, r.vide === "Aucun sprint n'a encore été ouvert." && !(await page.isVisible('#resultats-sprint')));
+  await page.click('#bouton-deconnexion');
+  await login('Carole', 'Licorne', true);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   const order = await page.evaluate(() => document.getElementById('bloc-ressenti').getBoundingClientRect().top
     < document.getElementById('bloc-pilotage').getBoundingClientRect().top);
   check('téléphone, animateur : sprint en cours avant le Pilotage', order);
+  const ordreResultats = await page.evaluate(() => {
+    const top = (id) => document.getElementById(id).getBoundingClientRect().top;
+    return top('bloc-ressenti') < top('bloc-resultats') && top('bloc-resultats') < top('bloc-pilotage');
+  });
+  check('téléphone, animateur : ordre Sprint, Résultats, Pilotage', ordreResultats);
   await sprintVisible('téléphone, animateur : sprint, notes et bouton sans défilement', 'animateur-telephone');
   await shot('5-animateur-telephone.png');
 
