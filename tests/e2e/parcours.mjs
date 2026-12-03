@@ -294,6 +294,53 @@ try {
   r = await resultats();
   check(`équipe sans sprint : « Aucun sprint n'a encore été ouvert. » (${r.vide})`, r.vide === "Aucun sprint n'a encore été ouvert." && !(await page.isVisible('#resultats-sprint')));
   await page.click('#bouton-deconnexion');
+
+  // Équipe « Panda » : scénarios de seuil non couverts par le parcours principal (vérification du change seuil-anonymat-resultats)
+  const vote = async (note) => {
+    await page.click(`label[for="note-${note}"]`);
+    await page.click('#form-ressenti button');
+  };
+  await login('Paul', 'Panda', true);
+  await page.fill('#sprint-libelle', 'Sprint A');
+  await page.click('#form-sprint button');
+  for (const [pseudo, note] of [['Ana', 4], ['Béa', 5]]) {
+    await page.click('#bouton-deconnexion');
+    await login(pseudo, 'Panda');
+    await vote(note); // sur l'échelle par défaut, 5
+  }
+  await page.click('#bouton-deconnexion');
+  await login('Paul', 'Panda', true);
+  await page.fill('#echelle-valeur', '10');
+  await page.click('#form-echelle button');
+  r = await resultats();
+  const conversionAttente = await page.evaluate(() => {
+    const e = document.getElementById('resultats-attente-conversion');
+    return e.hidden ? '' : e.textContent;
+  });
+  check(`conversion sous le seuil : mention affichée sans moyenne (${conversionAttente} / ${r.attente})`,
+    conversionAttente === '2 notes converties depuis une autre échelle' && r.attente.includes('encore 1 vote') && !r.contenu);
+
+  // L'animateur donne le 3e vote : 4 sur 5 → 7,75, 5 sur 5 → 10, et 1 sur 10 → moyenne exacte 6,25
+  await vote(1);
+  r = await resultats();
+  check(`vote de l'animateur en 3e : résultats affichés aussitôt (${r.votes}, ${r.moyenne}, ${r.conversion})`,
+    r.contenu && r.votes === '3 votes' && r.moyenne === '6,3' && r.conversion === '2 notes converties depuis une autre échelle');
+
+  // Tendance calculée sur les moyennes affichées : 8,0 − 6,3 = +1,7 (l'écart exact 8 − 6,25 arrondi donnerait +1,8)
+  await page.fill('#sprint-libelle', 'Sprint B');
+  await page.click('#form-sprint button');
+  await vote(8);
+  for (const pseudo of ['Ana', 'Béa']) {
+    await page.click('#bouton-deconnexion');
+    await login(pseudo, 'Panda');
+    await vote(8);
+  }
+  await page.click('#bouton-deconnexion');
+  await login('Paul', 'Panda', true);
+  r = await resultats();
+  check(`tendance sur les moyennes affichées : 8,0 contre 6,3 → « ▲ +1,7 » (${r.moyenne}, ${r.tendance} / ${r.tendanceDetail})`,
+    r.moyenne === '8,0' && r.tendance === '▲ +1,7' && r.tendanceDetail === 'Hausse de 1,7 par rapport à Sprint A (6,3)');
+  await page.click('#bouton-deconnexion');
   await login('Carole', 'Licorne', true);
 
   await page.setViewportSize({ width: 390, height: 844 });
