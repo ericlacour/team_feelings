@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 
 /**
  * E2E du front construit avec un webservice simulé (D7) : les cas difficiles à provoquer avec le vrai
@@ -81,23 +81,26 @@ test('webservice injoignable à la connexion : message, puis connexion une fois 
 
 test('WebSocket perdu : « Connexion perdue », retiré à la reconnexion', async ({ page }) => {
   await mockApi(page);
-  let accept = true;
-  const sockets: { close: () => Promise<void> }[] = [];
+  // Serveur simulé : répond `teamChanged` à chaque connexion, sauf pendant la coupure, où il garde la
+  // nouvelle connexion sans répondre (pas de série de reconnexions refusées) jusqu'à son retour.
+  let up = true;
+  const sockets: WebSocketRoute[] = [];
   await page.routeWebSocket('**/ws/**', (socket) => {
-    if (!accept) return void socket.close();
-    socket.send(CHANGED);
     sockets.push(socket);
+    if (up) socket.send(CHANGED);
   });
   await login(page);
   await expect(page.locator('#titre-ressenti')).toHaveText('Sprint 12');
   const lost = page.locator('#connexion-perdue');
   await expect(lost).toBeEmpty();
 
-  accept = false;
-  await Promise.all(sockets.splice(0).map((socket) => socket.close()));
+  up = false;
+  await sockets.at(-1)!.close();
   await expect(lost).toHaveText('Connexion perdue, reconnexion en cours…');
+  await expect.poll(() => sockets.length).toBe(2);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  accept = true;
-  await expect(lost).toBeEmpty({ timeout: 15_000 });
+  up = true;
+  sockets.at(-1)!.send(CHANGED);
+  await expect(lost).toBeEmpty();
 });
