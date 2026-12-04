@@ -38,7 +38,7 @@ Les noms d'équipe et libellés de sprint sont libres (espaces, accents, `/`) : 
 | `listSprints` | `GET /api/teams/{teamId}/sprints` |
 | `getSprintResults` | `GET /api/teams/{teamId}/sprints/{sprintId}/results` |
 
-Le pseudo voyage dans le corps ou en paramètre de requête, jamais dans le chemin. La session du front conserve `teamId`, nom d'équipe, pseudo et rôle (`localStorage`, clé `team_feelings.session`) ; au rechargement, le front rappelle `PUT /api/teams` pour vérifier que l'équipe existe toujours.
+Le pseudo voyage dans le corps ou en paramètre de requête, jamais dans le chemin. La session du front conserve `teamId`, nom d'équipe, pseudo et rôle (`localStorage`, clé `team_feelings.session`) ; au rechargement, le front relit l'état de l'équipe (`GET /api/teams/{teamId}/state`) : une réponse `404` (équipe disparue) le ramène à la connexion. Il ne rappelle pas `PUT /api/teams`, qui recréerait silencieusement une équipe supprimée.
 
 - *Alternative écartée* : `/teams/{name}` encodé, envisagé par `saisie-ressenti-sprint`. Plus lisible, mais fragile pour `/` et `%`, et un renommage futur d'équipe changerait toutes les URL.
 
