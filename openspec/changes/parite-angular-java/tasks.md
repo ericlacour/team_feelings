@@ -22,8 +22,8 @@
 
 ## 5. Temps réel (WebSocket)
 
-- [ ] 5.1 `TeamSocketHandler` et diffuseur : canal `/ws/teams/{teamId}`, `teamChanged` après commit, révision initiale à l'ouverture, `tick` toutes les 5 s, `4404` pour une équipe inconnue, origines de `ALLOWED_ORIGINS`, 16 Ko maximum (D4) — vérif : tests avec un vrai client WebSocket : notification reçue par les connexions de l'équipe et pas par celles d'une autre équipe (« Écrans d'une autre équipe ») ; aucune notification pour une écriture refusée ; origine inconnue refusée ; messages valides contre `asyncapi.yaml`
-- [ ] 5.2 `ArchitectureTest` toujours vert avec les nouveaux paquets ; `ContractExamplesTest` couvre les nouveaux schémas — vérif : `./mvnw -B verify` passe
+- [x] 5.1 `TeamSocketHandler` et diffuseur : canal `/ws/teams/{teamId}`, `teamChanged` après commit, révision initiale à l'ouverture, `tick` toutes les 5 s, `4404` pour une équipe inconnue, origines de `ALLOWED_ORIGINS`, 16 Ko maximum (D4) — vérif : tests avec un vrai client WebSocket : notification reçue par les connexions de l'équipe et pas par celles d'une autre équipe (« Écrans d'une autre équipe ») ; aucune notification pour une écriture refusée ; origine inconnue refusée ; messages valides contre `asyncapi.yaml`
+- [x] 5.2 `ArchitectureTest` toujours vert avec les nouveaux paquets ; `ContractExamplesTest` couvre les nouveaux schémas — vérif : `./mvnw -B verify` passe
 
 ## 6. Front (`frontend/`)
 

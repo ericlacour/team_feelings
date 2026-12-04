@@ -82,6 +82,11 @@ public final class TeamQueries {
     return SprintResults.of(sprint, feelings.listBySprint(sprintId), team.scale(), previous);
   }
 
+  /** Révision courante de l'équipe, envoyée à l'ouverture du canal temps réel. */
+  public long currentRevision(String teamId) {
+    return team(teamId).revision();
+  }
+
   private Team team(String teamId) {
     return teams.find(teamId).orElseThrow(Problem.TEAM_NOT_FOUND::error);
   }

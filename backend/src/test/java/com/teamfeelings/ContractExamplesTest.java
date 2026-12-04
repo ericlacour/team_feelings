@@ -54,6 +54,20 @@ class ContractExamplesTest extends PostgresTestBase {
     }
   }
 
+  /** Chaque schéma du contrat, nouveaux compris, a au moins un exemple validé ci-dessous. */
+  @Test
+  void everySchemaHasAtLeastOneExample() throws IOException {
+    List<String> covered =
+        examples().stream().map(file -> file.getParent().getFileName().toString()).toList();
+    try (Stream<Path> schemas = Files.list(Path.of("..", "contract", "schemas"))) {
+      assertThat(
+              schemas
+                  .map(file -> file.getFileName().toString().replace(".json", ""))
+                  .filter(schema -> !covered.contains(schema)))
+          .isEmpty();
+    }
+  }
+
   @ParameterizedTest
   @MethodSource("examples")
   void everyExampleMatchesTheSchemaOfItsFolder(Path example) throws IOException {
