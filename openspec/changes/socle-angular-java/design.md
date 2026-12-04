@@ -10,7 +10,7 @@ Voir `proposal.md` (Why). Ce change démarre la migration décidée dès le prem
 - `contract/` : OpenAPI 3.2, AsyncAPI 3.1, JSON Schema 2020-12 avec `$id` égal au nom du fichier, `examples/<schéma>/<cas>.json`, `scripts/validate.mjs` (Redocly, Ajv) et ses tests, Prettier.
 - CI : un job par dossier, service PostgreSQL 17 pour le backend, image Docker démarrée et sondée ; workflows de sécurité séparés.
 
-**Côté `team_feelings`** : le prototype `web/` et ses tests (`tests/`, `npm test`, `npm run test:e2e`), la CI existante (`openspec`, `store`, `e2e`), Dependabot mensuel avec 7 jours de délai, l'environnement cloud `team_feelings` (script de démarrage : `npm ci`). Le conteneur cloud dispose de Docker, de PostgreSQL 16 et de Node 22.
+**Côté `team_feelings`** : le prototype `web/` et ses tests (`tests/`, `npm test`, `npm run test:e2e`), la CI existante (`openspec`, `store`, `e2e`), Dependabot mensuel avec 7 jours de délai, l'environnement cloud `team_feelings` (script de démarrage : `npm ci`). Le conteneur cloud dispose de PostgreSQL 16 et de Node 22, mais pas d'un démon Docker, et le réseau n'y permet pas de télécharger Temurin ni les navigateurs Firefox et WebKit de Playwright.
 
 ## Goals / Non-Goals
 
@@ -71,7 +71,7 @@ Structure et script de validation repris de `priorisation-epic`, réduits à ce 
 
 ### D6 : Environnement cloud
 
-Le script de démarrage de l'environnement `team_feelings` installe Temurin 25 s'il manque, puis lance `npm ci` à la racine, dans `frontend/` et dans `contract/`, et `./mvnw -q dependency:go-offline` dans `backend/`. Chaque étape est ignorée si son dossier n'existe pas, pour que le script fonctionne sur `main` avant comme après ce change. La mise à jour est proposée par l'outil d'environnement et approuvée par l'utilisateur ; on n'ajoute pas de hook `SessionStart` au dépôt.
+Le script de démarrage de l'environnement `team_feelings` installe Java 25 s'il manque, par le paquet `openjdk-25-jdk-headless` du dépôt apt (le téléchargement de Temurin est bloqué par le réseau de la session ; la CI et l'image Docker restent sur Temurin), et le choisit comme Java par défaut. Il lance ensuite `npm ci` à la racine, dans `contract/` et dans `frontend/`, puis `./mvnw -q -B -DskipTests package` dans `backend/` pour remplir le cache Maven (`dependency:go-offline` échoue sur un descripteur d'artefact ancien d'un plugin) ; cette dernière étape n'est pas bloquante. Chaque étape est ignorée si son dossier n'existe pas, pour que le script fonctionne sur `main` avant comme après ce change. Node 22, présent dans le conteneur, suffit au front et au contrat (un avertissement `EBADENGINE` signale l'écart avec `engines`) : le script n'installe pas Node 24. La base de test locale (`TEST_DATABASE_URL`) reste à créer à la main, le script ne contenant aucun mot de passe. La mise à jour est proposée par l'outil d'environnement et approuvée par l'utilisateur ; on n'ajoute pas de hook `SessionStart` au dépôt.
 
 ## Risks / Trade-offs
 

@@ -2,8 +2,8 @@
 
 ## 1. Environnement de développement
 
-- [x] 1.1 Installer Temurin 25 dans la session et vérifier Docker ou le PostgreSQL local pour les tests du webservice (D2, D6) — vérif : `java -version` affiche 25 ; une base PostgreSQL jetable accepte une connexion
-- [ ] 1.2 Proposer la mise à jour du script de démarrage de l'environnement `team_feelings` (D6), après avoir exécuté chaque étape à la main — vérif : script approuvé par l'utilisateur ; chaque étape ignorée quand son dossier manque
+- [x] 1.1 Installer Java 25 dans la session (OpenJDK par apt, voir D6) et vérifier Docker ou le PostgreSQL local pour les tests du webservice (D2, D6) — vérif : `java -version` affiche 25 ; une base PostgreSQL jetable accepte une connexion
+- [x] 1.2 Proposer la mise à jour du script de démarrage de l'environnement `team_feelings` (D6), après avoir exécuté chaque étape à la main — vérif : script approuvé par l'utilisateur ; chaque étape ignorée quand son dossier manque
 
 ## 2. Contrat d'échange (`contract/`)
 
@@ -27,8 +27,8 @@
 
 - [ ] 5.1 Jobs `contract`, `backend` (PostgreSQL 17, image Docker démarrée et sondée) et `frontend` dans `ci.yml`, jobs du prototype conservés (D5) — vérif : `actionlint` local sans erreur ; CI verte sur la PR
 - [ ] 5.2 Workflows `codeql.yml`, `gitleaks.yml`, `dependency-review.yml`, `actionlint.yml`, et `dependabot.yml` étendu (D5) — vérif : workflows verts sur la PR ; `dependabot.yml` couvre `/`, `/frontend`, `/contract`, `/backend` (Maven et Docker) et les actions
-- [ ] 5.3 README : organisation du dépôt, prérequis, lancement local (base, webservice, front), vérifications avant un push, réglages GitHub manuels, statut du prototype pendant la migration — vérif : les commandes du README ont été exécutées telles quelles dans la session
-- [ ] 5.4 Rejouer toutes les vérifications : prototype (`npm test`, `npm run test:e2e`, `npm run spec`), contrat, webservice, front — vérif : tout passe
+- [x] 5.3 README : organisation du dépôt, prérequis, lancement local (base, webservice, front), vérifications avant un push, réglages GitHub manuels, statut du prototype pendant la migration — vérif : les commandes du README ont été exécutées telles quelles dans la session
+- [x] 5.4 Rejouer toutes les vérifications : prototype (`npm test`, `npm run test:e2e`, `npm run spec`), contrat, webservice, front — vérif : tout passe
 
 ## Workflow follow-up
 
