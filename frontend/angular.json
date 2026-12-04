@@ -69,7 +69,11 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "coverageInclude": ["src/app/**/*.ts"],
-            "coverageExclude": ["src/app/**/*.spec.ts", "src/app/app.config.ts"],
+            "coverageExclude": [
+              "src/app/**/*.spec.ts",
+              "src/app/app.config.ts",
+              "src/app/testing/**"
+            ],
             "coverageReporters": ["text-summary", "lcovonly"],
             "coverageThresholds": {
               "lines": 80,

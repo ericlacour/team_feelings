@@ -27,11 +27,11 @@
 
 ## 6. Front (`frontend/`)
 
-- [ ] 6.1 Services `TeamApi`, `TeamSocket` (vivacité, reconnexion 0/1/2/4/8/10 s, relecture à la reconnexion), `SessionStore` (D1, D4, D6) — vérif : tests Vitest (appels et erreurs `problem+json`, horloge simulée pour la reconnexion, `4404` sans reconnexion, session relue au démarrage)
-- [ ] 6.2 Écran de connexion et route `/equipe` gardée : pseudo, équipe, « Je suis l'animateur », messages d'erreur, `maxlength` 40, déconnexion (D6) — vérif : tests de composant des scénarios de `connexion` (dont « Pseudo ou équipe trop long » et « Rechargement de la page »)
-- [ ] 6.3 Mon ressenti : sprint en cours, commentaire en lecture seule, notes 1..X, validation, note actuelle, sprint clos en lecture seule, aucun sprint (D6) — vérif : tests de composant des scénarios de `ressenti-sprint` (hors mise en page et temps réel, couverts en 7)
-- [ ] 6.4 Pilotage : échelle, ouverture du sprint et message de clôture au passage, commentaire avec compteur, « Clore le sprint » avec confirmation (texte sous le seuil), indisponibilités (D6) — vérif : tests de composant des scénarios de `pilotage-sprint`
-- [ ] 6.5 Résultats : liste des sprints « (en cours) » / « (clos) », jauge SVG, humeur, tendance, jetons « +n », votants, mention de conversion, messages sous le seuil et sprint ouvert ; bloc absent pour un membre (D3, D6) — vérif : tests de composant des scénarios de `resultats-sprint` (humeur, tendance « ▲ +1,2 », « ▲ +1,7 », « = stable », jetons de la note 6, textes accessibles)
+- [x] 6.1 Services `TeamApi`, `TeamSocket` (vivacité, reconnexion 0/1/2/4/8/10 s, relecture à la reconnexion), `SessionStore` (D1, D4, D6) — vérif : tests Vitest (appels et erreurs `problem+json`, horloge simulée pour la reconnexion, `4404` sans reconnexion, session relue au démarrage)
+- [x] 6.2 Écran de connexion et route `/equipe` gardée : pseudo, équipe, « Je suis l'animateur », messages d'erreur, `maxlength` 40, déconnexion (D6) — vérif : tests de composant des scénarios de `connexion` (dont « Pseudo ou équipe trop long » et « Rechargement de la page »)
+- [x] 6.3 Mon ressenti : sprint en cours, commentaire en lecture seule, notes 1..X, validation, note actuelle, sprint clos en lecture seule, aucun sprint (D6) — vérif : tests de composant des scénarios de `ressenti-sprint` (hors mise en page et temps réel, couverts en 7)
+- [x] 6.4 Pilotage : échelle, ouverture du sprint et message de clôture au passage, commentaire avec compteur, « Clore le sprint » avec confirmation (texte sous le seuil), indisponibilités (D6) — vérif : tests de composant des scénarios de `pilotage-sprint`
+- [x] 6.5 Résultats : liste des sprints « (en cours) » / « (clos) », jauge SVG, humeur, tendance, jetons « +n », votants, mention de conversion, messages sous le seuil et sprint ouvert ; bloc absent pour un membre (D3, D6) — vérif : tests de composant des scénarios de `resultats-sprint` (humeur, tendance « ▲ +1,2 », « ▲ +1,7 », « = stable », jetons de la note 6, textes accessibles)
 - [ ] 6.6 Styles de `web/style.css` repris dans `src/styles/`, page provisoire du socle retirée (D6) — vérif : test de la charte toujours vert ; captures 1366 × 600 et 390 × 844 de l'écran animateur le plus chargé comparées à celles du prototype (`docs/captures/`)
 
 ## 7. Parcours de bout en bout

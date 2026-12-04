@@ -23,7 +23,7 @@ function showUnavailable(): void {
   const status = document.createElement('p');
   status.className = 'carte etat-service';
   status.setAttribute('role', 'alert');
-  status.textContent = MESSAGES.health.down;
+  status.textContent = MESSAGES.errors.unreachable;
   main.append(status);
   document.querySelector('app-root')?.replaceChildren(main);
 }
