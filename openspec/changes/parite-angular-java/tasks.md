@@ -18,7 +18,7 @@
 ## 4. Routes REST et erreurs
 
 - [x] 4.1 Contrôleurs REST de D1 et `RestErrorHandler` (`problem+json`, catalogue `messages.properties`) (D1, D5) — vérif : tests HTTP par route (succès, `400`, `404`, `409`, corps illisible, champ hors contrat) ; chaque réponse validée contre son schéma du contrat ; les exemples `problem` du contrat égaux aux messages renvoyés
-- [ ] 4.2 Anonymat dans les réponses — vérif : tests sur les scénarios « Seuil d'anonymat des résultats », « Résultats affichés à la clôture du sprint » et « Liste des votants sans leurs notes » : aucune réponse (état, liste, résultats) ne contient la note d'un autre pseudo ; `average`, `distribution` et `previous.average` à `null` sous le seuil ou pour un sprint ouvert ; `GET …/state` ne renvoie que la note du pseudo demandé
+- [x] 4.2 Anonymat dans les réponses — vérif : tests sur les scénarios « Seuil d'anonymat des résultats », « Résultats affichés à la clôture du sprint » et « Liste des votants sans leurs notes » : aucune réponse (état, liste, résultats) ne contient la note d'un autre pseudo ; `average`, `distribution` et `previous.average` à `null` sous le seuil ou pour un sprint ouvert ; `GET …/state` ne renvoie que la note du pseudo demandé
 
 ## 5. Temps réel (WebSocket)
 
