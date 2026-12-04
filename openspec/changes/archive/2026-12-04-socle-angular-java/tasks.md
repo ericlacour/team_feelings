@@ -13,7 +13,7 @@
 
 - [x] 3.1 Squelette Maven (wrapper, `pom.xml` aux versions de `priorisation-epic`, Spotless, Error Prone, JaCoCo, ArchUnit, jqwik, Testcontainers), paquets `com.teamfeelings.{domain,application,adapter,config}` (D2) — vérif : `./mvnw -B verify` passe
 - [x] 3.2 Configuration : `DatabaseUrlConfig`, `AllowedOrigins`, `WebConfig`, `JacksonConfig`, journaux JSON, Flyway avec `V1__init.sql` (D2) — vérif : tests repris de `priorisation-epic` (URL au format Neon, origine refusée avec un joker, aucune origine par défaut, journaux JSON), migration appliquée au démarrage
-- [x] 3.3 `GET /api/health` et `ContractExamplesTest` (D2, D4) — vérif : test MockMvc `{ "status": "UP" }`, réponse valide contre `contract/schemas/health-response.json`
+- [x] 3.3 `GET /api/health` et `ContractExamplesTest` (D2, D4) — vérif : appel HTTP réel sur un port aléatoire, réponse égale à l'exemple `{ "status": "UP" }` du contrat, réponse valide contre `contract/schemas/health-response.json`
 - [x] 3.4 `ArchitectureTest` (D2) — vérif : une dépendance interdite ajoutée volontairement fait échouer le test, puis est retirée
 - [x] 3.5 `Dockerfile` sur le modèle de `priorisation-epic` — vérif : l'image démarre avec `--read-only --tmpfs /tmp -u 54321:0` et répond sur `/api/health`
 

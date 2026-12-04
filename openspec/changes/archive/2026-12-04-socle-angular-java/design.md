@@ -47,7 +47,7 @@ Le `package.json` racine reste celui du prototype et d'OpenSpec ; `frontend/` et
 - Mêmes dépendances que `priorisation-epic`, versions identiques, sauf Apache POI et Commons CSV, qui arriveront avec l'historique importé. Le starter WebSocket est déclaré dès maintenant, pour que le socle compile déjà avec la configuration Spring complète.
 - Classes `config` reprises et renommées : `DatabaseUrlConfig`, `AllowedOrigins`, `WebConfig`, `JacksonConfig`. Variables d'environnement identiques : `PORT`, `DATABASE_URL`, `ALLOWED_ORIGINS`.
 - Flyway avec une migration `V1__init.sql` qui ne crée qu'un commentaire de schéma, pour que la chaîne de migration soit testée dès le socle. Les tables `team`, `sprint` et `feeling` arrivent avec la parité.
-- `ArchitectureTest` (ArchUnit) : `domain` ne dépend de rien d'autre ; `application` ne dépend pas des adaptateurs ; seule `config` connaît Spring Boot.
+- `ArchitectureTest` (ArchUnit), règles de `priorisation-epic` : `domain` ne dépend que du JDK ; `application` ne dépend que du domaine (et de SLF4J) ; les adaptateurs ne dépendent pas les uns des autres ; rien hors de `config` ne dépend de `config`. Les adaptateurs utilisent Spring (par exemple `@RestController`), le domaine et l'application jamais. Des classes volontairement fautives (`archfixture`) vérifient que chaque règle échoue bien.
 - Tests qui démarrent l'application : PostgreSQL 17 par Testcontainers, ou `TEST_DATABASE_URL` sans Docker (même mécanisme que `priorisation-epic`). En session cloud, `TEST_DATABASE_URL` pointe vers le PostgreSQL 16 local : un écart de version mineur accepté pour le développement, la CI restant sur PostgreSQL 17.
 
 ### D3 : Front
