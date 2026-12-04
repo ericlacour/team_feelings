@@ -158,6 +158,25 @@ test.describe('écran mis à jour sans rechargement', () => {
     await gwen.context().close();
   });
 
+  test('vote depuis un autre onglet du même navigateur : votes et votants mis à jour', async ({
+    page,
+  }) => {
+    const team = uniqueTeam('Licorne');
+    await login(page, 'Carole', team, true);
+    await openSprint(page, 'Sprint 12');
+    await vote(page, 4);
+    await expect(page.locator('#resultats-attente-message')).toHaveText(WAITING(1));
+
+    // Même navigateur : l'onglet partage le stockage ; Alice s'y connecte à la place de Carole
+    const tab = await page.context().newPage();
+    await tab.goto('/equipe');
+    await tab.click('#bouton-deconnexion');
+    await login(tab, 'Alice', team);
+    await vote(tab, 5);
+    await expect(page.locator('#resultats-attente-message')).toHaveText(WAITING(2), LIVE);
+    await expect(page.locator('#resultats-attente-votants')).toHaveText('Ont voté : Alice, Carole');
+  });
+
   test('clôture vue depuis un autre onglet du même navigateur', async ({ page }) => {
     const team = uniqueTeam('Licorne');
     await login(page, 'Carole', team, true);
