@@ -68,7 +68,8 @@ jobs:
           path: captures/
           retention-days: 7
 
-  # Contrat d'échange (contract/) : format, validation OpenAPI et JSON Schema, exemples
+  # Contrat d'échange (contract/) : format, validation OpenAPI et JSON Schema, exemples ;
+  # cohérence du blueprint Render et contrôle après déploiement (deploy/)
   contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -88,6 +89,9 @@ jobs:
       - run: npm run format:check
       - run: npm run validate
       - run: npm test
+      # Blueprint Render et contrôle après déploiement (deploy/) : mise en forme et tests node --test
+      - run: npx prettier --config .prettierrc --check ../deploy
+      - run: node --test "../deploy/*.test.mjs"
 
   # Webservice (backend/) : Spotless, Error Prone, tests sur PostgreSQL 17, JaCoCo, puis image Docker démarrée et sondée
   backend:

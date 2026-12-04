@@ -4,8 +4,10 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -15,12 +17,16 @@ import org.springframework.core.env.MapPropertySource;
  * Convertit {@code DATABASE_URL}, au format {@code
  * postgresql://user:pass@host[:port]/db?sslmode=require} (celui de Neon), en {@code
  * spring.datasource.url} JDBC, {@code username} et {@code password}, en conservant les paramètres
- * de requête comme {@code sslmode}. Sans {@code DATABASE_URL}, ou si {@code spring.datasource.url}
- * est déjà défini, {@code SPRING_DATASOURCE_*} s'applique tel quel.
+ * de requête comme {@code sslmode}, sauf {@code channel_binding} (voir {@link #CHANNEL_BINDING}).
+ * Sans {@code DATABASE_URL}, ou si {@code spring.datasource.url} est déjà défini, {@code
+ * SPRING_DATASOURCE_*} s'applique tel quel.
  */
 public class DatabaseUrlConfig implements EnvironmentPostProcessor {
 
   static final String PROPERTY_SOURCE = "databaseUrl";
+
+  /** Paramètre ajouté par Neon, inconnu du pilote JDBC sous ce nom. */
+  static final String CHANNEL_BINDING = "channel_binding";
 
   @Override
   public void postProcessEnvironment(
@@ -57,8 +63,9 @@ public class DatabaseUrlConfig implements EnvironmentPostProcessor {
       jdbc.append(':').append(uri.getPort());
     }
     jdbc.append(uri.getRawPath());
-    if (uri.getRawQuery() != null) {
-      jdbc.append('?').append(uri.getRawQuery());
+    String query = jdbcQuery(uri.getRawQuery());
+    if (!query.isEmpty()) {
+      jdbc.append('?').append(query);
     }
     Map<String, Object> properties = new LinkedHashMap<>();
     properties.put("spring.datasource.url", jdbc.toString());
@@ -72,6 +79,21 @@ public class DatabaseUrlConfig implements EnvironmentPostProcessor {
       }
     }
     return properties;
+  }
+
+  /**
+   * Paramètres de requête transmis au pilote, sans {@code channel_binding} : Neon l'ajoute à la
+   * chaîne qu'il fournit, mais le pilote JDBC ne le connaît pas sous ce nom. Le chiffrement reste
+   * exigé par {@code sslmode}.
+   */
+  private static String jdbcQuery(String rawQuery) {
+    if (rawQuery == null) {
+      return "";
+    }
+    return Arrays.stream(rawQuery.split("&"))
+        .filter(parameter -> !parameter.isEmpty())
+        .filter(parameter -> !parameter.split("=", 2)[0].equals(CHANNEL_BINDING))
+        .collect(Collectors.joining("&"));
   }
 
   private static String decode(String value) {

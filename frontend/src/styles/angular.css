@@ -41,3 +41,42 @@ h1.barre-equipe {
   margin: 0;
   line-height: normal;
 }
+
+/* Réveil du webservice (spec disponibilite-service) : carte centrée, comme l'écran de connexion. */
+#vue-reveil {
+  max-width: 440px;
+  margin: 64px auto 0;
+}
+
+.reveil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.reveil-titre {
+  margin: 0;
+  font-size: 20px;
+}
+
+.reveil-detail {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.reveil-indicateur {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--primary-soft);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: reveil-tourne 1s linear infinite;
+}
+
+@keyframes reveil-tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}

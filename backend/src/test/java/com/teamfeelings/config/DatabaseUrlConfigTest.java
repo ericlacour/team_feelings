@@ -24,6 +24,32 @@ class DatabaseUrlConfigTest {
   }
 
   @Test
+  void dropsChannelBindingFromTheNeonStringAndKeepsSslmode() {
+    var properties =
+        DatabaseUrlConfig.convert(
+            "postgresql://neo:s3cret@ep-cool-123.eu-central-1.aws.neon.tech/neondb"
+                + "?sslmode=require&channel_binding=require");
+
+    assertThat(properties)
+        .containsEntry(
+            "spring.datasource.url",
+            "jdbc:postgresql://ep-cool-123.eu-central-1.aws.neon.tech/neondb?sslmode=require");
+  }
+
+  @Test
+  void dropsChannelBindingWhereverItIsAndKeepsTheOtherParameters() {
+    assertThat(DatabaseUrlConfig.convert("postgresql://h/db?channel_binding=require"))
+        .containsEntry("spring.datasource.url", "jdbc:postgresql://h/db");
+    assertThat(
+            DatabaseUrlConfig.convert(
+                "postgresql://h/db?channel_binding=prefer&sslmode=require&connectTimeout=10"))
+        .containsEntry(
+            "spring.datasource.url", "jdbc:postgresql://h/db?sslmode=require&connectTimeout=10");
+    assertThat(DatabaseUrlConfig.convert("postgresql://h/db?sslmode=require&appname=x"))
+        .containsEntry("spring.datasource.url", "jdbc:postgresql://h/db?sslmode=require&appname=x");
+  }
+
+  @Test
   void keepsThePortAndAcceptsThePostgresScheme() {
     var properties = DatabaseUrlConfig.convert("postgres://u:p@localhost:5433/pe");
 
