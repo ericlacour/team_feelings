@@ -13,7 +13,7 @@
 
 - [x] 3.1 `deploy/render.yaml` : services `team-feelings-api` (Docker, `backend`, Francfort, gratuit, `/api/health`, déploiement manuel, `DATABASE_URL` et `ALLOWED_ORIGINS` en `sync: false`) et `team-feelings-app` (statique, `frontend`, `npm ci && npm run build`, `dist/frontend/browser`, `API_BASE_URL` en `sync: false`, `NODE_VERSION` 24.15.0, réécriture `/*` → `/index.html`, trois en-têtes de sécurité) (D1) — vérif : `deploy/render.test.mjs` (D5) vert avec `node --test deploy/`, et rouge si l'on modifie le chemin de santé, le dossier publié ou la version de Node
 - [x] 3.2 `deploy/smoke.mjs` : attente du réveil, puis santé, CORS (origine du front acceptée, autre origine refusée), WebSocket (`4404` avec l'origine du front, refus avec une autre), `config.json`, réécriture de `/equipe`, CSP et en-têtes ; message de cause probable et code 1 au premier échec (D4) — vérif : tests `node --test` des fonctions de vérification (réponses conformes et chaque cas d'échec) ; exécution contre le jar et le front construit en local (`ALLOWED_ORIGINS` = adresse du front) : tous les contrôles OK, puis échec attendu avec une mauvaise `--app`
-- [ ] 3.3 Tests de `deploy/` dans le job `contract` de `ci.yml` — vérif : `actionlint` sans erreur ; job vert sur la PR
+- [x] 3.3 Tests de `deploy/` dans le job `contract` de `ci.yml` — vérif : `actionlint` sans erreur ; job vert sur la PR
 
 ## 4. Documentation
 
@@ -22,7 +22,7 @@
 
 ## 5. Vérification d'ensemble
 
-- [ ] 5.1 Rejouer toutes les vérifications locales (contrat, webservice, front, e2e simulé, parcours, `node --test deploy/`) — vérif : tout passe en local, CI verte sur la PR
+- [x] 5.1 Rejouer toutes les vérifications locales (contrat, webservice, front, e2e simulé, parcours, `node --test deploy/`) — vérif : tout passe en local, CI verte sur la PR
 
 ## 6. Mise en ligne (actions de l'utilisateur, guidées par `deploy/README.md`)
 
