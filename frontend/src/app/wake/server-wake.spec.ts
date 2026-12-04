@@ -108,6 +108,45 @@ describe('ServerWake (spec disponibilite-service)', () => {
     expect(wake.state()).toBe('ready');
   });
 
+  it('une interrogation sans réponse est abandonnée au bout de 10 s, puis recommencée', async () => {
+    const fetchMock = TestBed.inject(FETCH) as ReturnType<typeof vi.fn<typeof fetch>>;
+    let aborted = false;
+    fetchMock.mockImplementationOnce(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) =>
+          init!.signal!.addEventListener('abort', () => {
+            aborted = true;
+            reject(new DOMException('Aborted', 'AbortError'));
+          }),
+        ),
+    );
+    wake.start();
+    await advance(WAKE_TIMINGS.requestTimeoutMs - 1);
+    expect(aborted).toBe(false);
+    await advance(1);
+    expect(aborted).toBe(true);
+    expect(wake.state()).toBe('waking');
+    await advance(WAKE_TIMINGS.pollEveryMs);
+    expect(wake.state()).toBe('ready');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('la réponse est lue en entier et son délai annulé : rien ne reste en suspens', async () => {
+    const fetchMock = TestBed.inject(FETCH) as ReturnType<typeof vi.fn<typeof fetch>>;
+    const response = new Response('{"status":"UP"}', { status: 200 });
+    let signal: AbortSignal | undefined;
+    fetchMock.mockImplementationOnce(async (_input, init) => {
+      signal = init?.signal ?? undefined;
+      return response;
+    });
+    wake.start();
+    await advance(0);
+    expect(wake.state()).toBe('ready');
+    expect(response.bodyUsed).toBe(true);
+    await advance(WAKE_TIMINGS.requestTimeoutMs);
+    expect(signal?.aborted).toBe(false);
+  });
+
   it('une réponse arrivée après un nouvel essai ne concerne que la nouvelle attente', async () => {
     let release: (response: Response) => void = () => undefined;
     const fetchMock = TestBed.inject(FETCH) as ReturnType<typeof vi.fn<typeof fetch>>;

@@ -60,15 +60,24 @@ export class ServerWake {
     }
   }
 
+  /**
+   * Une interrogation : la réponse est lue en entier, et son délai maximal annulé dès qu'elle se
+   * termine (aucune interrogation ni minuterie ne reste en suspens une fois l'attente finie).
+   */
   private async probe(): Promise<boolean> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), WAKE_TIMINGS.requestTimeoutMs);
     try {
       const response = await this.fetchFn(this.url, {
         cache: 'no-store',
-        signal: AbortSignal.timeout(WAKE_TIMINGS.requestTimeoutMs),
+        signal: controller.signal,
       });
+      await response.text();
       return response.status === 200;
     } catch {
       return false;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
