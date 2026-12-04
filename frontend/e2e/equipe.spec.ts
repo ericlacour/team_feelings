@@ -21,6 +21,7 @@ const CORS = {
 
 /** Webservice simulé : disponible, ou injoignable tant que `down()` vaut vrai. */
 async function mockApi(page: Page, down: () => boolean = () => false) {
+  await mockHealth(page);
   await page.route('**/api/teams**', (route) => {
     if (down()) return route.abort('connectionrefused');
     const request = route.request();
@@ -35,6 +36,21 @@ async function mockApi(page: Page, down: () => boolean = () => false) {
           : TEAM;
     return route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body });
   });
+}
+
+/**
+ * `/api/health` simulé (spec disponibilite-service) : 200 quand `awake()` vaut vrai, sinon 503, comme
+ * Render pendant le réveil du service.
+ */
+async function mockHealth(page: Page, awake: () => boolean = () => true) {
+  await page.route('**/api/health', (route) =>
+    route.fulfill({
+      status: awake() ? 200 : 503,
+      contentType: 'application/json',
+      headers: CORS,
+      body: awake() ? '{"status":"UP"}' : '{}',
+    }),
+  );
 }
 
 async function login(page: Page, animator = false) {
@@ -103,4 +119,58 @@ test('WebSocket perdu : « Connexion perdue », retiré à la reconnexion', asyn
   up = true;
   sockets.at(-1)!.send(CHANGED);
   await expect(lost).toBeEmpty();
+});
+
+test('service en veille : « Réveil du service… », puis connexion dès qu’il répond', async ({
+  page,
+}) => {
+  let awake = false;
+  await mockHealth(page, () => awake);
+  await page.goto('/');
+  const wake = page.locator('#vue-reveil');
+  await expect(wake.getByRole('heading', { level: 1 })).toHaveText('Réveil du service…');
+  await expect(wake).toContainText('Ça peut prendre jusqu’à 2 minutes.');
+  await expect(page.locator('#form-connexion')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  awake = true;
+  await expect(page.locator('#form-connexion')).toBeVisible();
+  await expect(wake).toHaveCount(0);
+});
+
+test('rechargement de l’écran équipe pendant la veille : écran équipe sans reconnexion', async ({
+  page,
+}) => {
+  let awake = true;
+  await mockApi(page);
+  await mockHealth(page, () => awake); // enregistrée après celle de mockApi : elle l'emporte
+  await page.routeWebSocket('**/ws/**', (socket) => socket.send(CHANGED));
+  await login(page);
+  await expect(page.locator('#titre-ressenti')).toHaveText('Sprint 12');
+
+  awake = false;
+  await page.reload();
+  await expect(page.locator('#reveil-titre')).toHaveText('Réveil du service…');
+  expect(new URL(page.url()).pathname).toBe('/equipe');
+
+  awake = true;
+  await expect(page.locator('#equipe-nom')).toHaveText('Équipe Licorne');
+  await expect(page.locator('#titre-ressenti')).toHaveText('Sprint 12');
+});
+
+test('aucune réponse au bout de 3 minutes : « Le service ne répond pas. », puis nouvel essai', async ({
+  page,
+}) => {
+  let awake = false;
+  await page.clock.install();
+  await mockHealth(page, () => awake);
+  await page.goto('/');
+  await expect(page.locator('#reveil-titre')).toHaveText('Réveil du service…');
+  await page.clock.runFor(180_000);
+  await expect(page.locator('#reveil-titre')).toHaveText('Le service ne répond pas.');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  awake = true;
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(page.locator('#form-connexion')).toBeVisible();
 });

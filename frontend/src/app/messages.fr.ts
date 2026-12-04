@@ -93,6 +93,12 @@ export const MESSAGES = {
     distribution: 'Répartition des notes',
     tokenLabel: (note: number, count: number) => `note ${note} : ${plural(count, 'vote', 'votes')}`,
   },
+  wake: {
+    waking: 'Réveil du service…',
+    wakingLead: 'Ça peut prendre jusqu’à 2 minutes.',
+    unavailable: 'Le service ne répond pas.',
+    retry: 'Réessayer',
+  },
   errors: {
     unreachable:
       'Le webservice ne répond pas : vérifiez votre connexion, puis réessayez dans un instant.',
