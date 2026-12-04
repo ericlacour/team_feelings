@@ -25,7 +25,7 @@ puis ouvrir http://localhost:8000. Sans Python, `npx serve web -l 8000` fonction
 npm test
 ```
 
-**Lancer le parcours complet dans un navigateur** (Playwright, 86 vérifications des scénarios d'interface). Préparation, une seule fois :
+**Lancer le parcours complet dans un navigateur** (Playwright, 89 vérifications des scénarios d'interface). Préparation, une seule fois :
 
 ```bash
 npm install

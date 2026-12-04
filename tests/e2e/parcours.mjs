@@ -425,6 +425,12 @@ try {
   r = await resultats();
   check(`tendance sur les moyennes affichées : 8,0 contre 6,3 → « ▲ +1,7 » (${r.moyenne}, ${r.tendance} / ${r.tendanceDetail})`,
     r.moyenne === '8,0' && r.tendance === '▲ +1,7' && r.tendanceDetail === 'Hausse de 1,7 par rapport à Sprint A (6,3)');
+  // Changement d'échelle après la clôture : mêmes votes (8, 8, 8 sur 10) recalculés sur 5 → 1 + 7 × 4 / 9 ≈ 4,1
+  await page.fill('#echelle-valeur', '5');
+  await page.click('#form-echelle button');
+  r = await resultats();
+  check(`changement d'échelle après la clôture : moyenne recalculée sur 5 (${r.moyenne} ${r.sur}, ${r.votes}, ${r.barres} notes)`,
+    r.contenu && r.moyenne === '4,1' && r.sur === 'sur 5' && r.votes === '3 votes' && r.barres === 5);
   await page.click('#bouton-deconnexion');
   await login('Carole', 'Licorne', true);
 
@@ -458,11 +464,17 @@ try {
   r = await resultats();
   check(`sprint clos avec 2 votes : « Sprint clos avec 2 votes : résultats non affichés (3 votes minimum). » (${r.attente})`,
     r.attente === 'Sprint clos avec 2 votes : résultats non affichés (3 votes minimum).' && r.attenteVotants === 'Ont voté : Alice, Carole' && !r.contenu);
+  // Commentaire après la clôture : la synthèse de la rétro reste modifiable par l'animateur
+  await page.fill('#commentaire-texte', 'Synthèse de la rétro');
+  await page.click('#commentaire-bouton');
+  check(`commentaire après la clôture : enregistré (${await text('#pilotage-message')})`, (await text('#pilotage-message')) === 'Commentaire enregistré.');
   await page.click('#bouton-deconnexion');
   await login('Alice', 'Licorne');
   check(`téléphone, membre ayant voté, sprint clos : sa note, aucune saisie (${await text('#sprint-clos')})`,
     (await text('#sprint-clos')) === "Ce sprint est clos : les votes sont figés. Votre note : 9 sur 10. Attendez que l'animateur ouvre le prochain sprint."
       && !(await page.isVisible('#form-ressenti')) && await inViewport('#sprint-clos') && await page.isVisible('#commentaire-lecture'));
+  check(`membre, sprint clos : commentaire écrit après la clôture, en lecture seule (${await text('#commentaire-lecture-texte')})`,
+    (await text('#commentaire-lecture-texte')) === 'Synthèse de la rétro' && !(await page.isVisible('#commentaire-texte')));
   await shot('8-membre-sprint-clos.png');
   await page.click('#bouton-deconnexion');
   await page.setViewportSize({ width: 1366, height: 600 });
