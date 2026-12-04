@@ -7,7 +7,9 @@ info:
 
     - Errors are `application/problem+json` (RFC 9457) with a French `detail`.
     - The contract only evolves by addition. Each change adds its operations and schemas to this
-      file; the live updates of a team (WebSocket) will be described in `asyncapi.yaml`.
+      file; the live updates of a team (WebSocket) are described in `asyncapi.yaml`.
+    - Names and labels travel in bodies or query parameters, never in paths: teams and sprints are
+      addressed by opaque identifiers.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -21,6 +23,8 @@ security: []
 tags:
   - name: health
     description: Wake-up probe.
+  - name: teams
+    description: Teams, scale, sprints, feelings and results. The facilitator role is declarative and never checked.
 
 paths:
   /api/health:
@@ -37,10 +41,245 @@ paths:
               schema:
                 $ref: './schemas/health-response.json'
 
+  /api/teams:
+    put:
+      tags: [teams]
+      operationId: joinTeam
+      summary: Join a team, creating it with a scale of 5 if its name is unknown
+      description: Team names are compared ignoring case and surrounding spaces. The name must not be empty and at most 40 characters once trimmed. Also used on reload to check that the remembered team still exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/join-team-request.json'
+      responses:
+        '200':
+          description: The team (created or existing).
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/team.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/teams/{teamId}/state:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    get:
+      tags: [teams]
+      operationId: getTeamState
+      summary: The team as seen by one pseudo
+      description: Scale, current sprint (label, comment, closed) and only the feeling of the given pseudo, never the others'.
+      parameters:
+        - name: pseudo
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The team state.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/team-state.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/teams/{teamId}/scale:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    put:
+      tags: [teams]
+      operationId: setScale
+      summary: Set the maximum note of the team's scale (integer, 3 to 10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/scale-request.json'
+      responses:
+        '200':
+          description: The team with its new scale.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/team.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/teams/{teamId}/sprints:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    get:
+      tags: [teams]
+      operationId: listSprints
+      summary: The team's sprints, most recently opened first
+      responses:
+        '200':
+          description: The sprints.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/sprint-list.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [teams]
+      operationId: openSprint
+      summary: Open a sprint and make it the current sprint, closing the current one if still open
+      description: The label is 1 to 30 characters once trimmed. The label of a closed sprint is refused with 409; the label of the current open sprint changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/open-sprint-request.json'
+      responses:
+        '200':
+          description: The opened (or unchanged current) sprint, and the label of the sprint closed on the way.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/open-sprint-response.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/teams/{teamId}/sprints/current/close:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    post:
+      tags: [teams]
+      operationId: closeSprint
+      summary: Close the current sprint; its feelings are frozen and it can never be reopened
+      responses:
+        '200':
+          description: The closed sprint and its number of votes.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/close-sprint-response.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/teams/{teamId}/sprints/{sprintId}/comment:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+      - $ref: '#/components/parameters/sprintId'
+    put:
+      tags: [teams]
+      operationId: setComment
+      summary: Set the global comment of a sprint (at most 200 characters once trimmed; empty clears it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/comment-request.json'
+      responses:
+        '200':
+          description: The sprint label and its comment.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/comment-response.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/teams/{teamId}/sprints/{sprintId}/feelings:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+      - $ref: '#/components/parameters/sprintId'
+    put:
+      tags: [teams]
+      operationId: saveFeeling
+      summary: Save the feeling of a pseudo for a sprint, replacing its previous one
+      description: Pseudos are compared ignoring case and surrounding spaces. The note is an integer from 1 to the team's scale, and the scale in force is stored with it. A closed sprint refuses the feeling with 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/feeling-request.json'
+      responses:
+        '200':
+          description: The saved feeling.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/feeling.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/teams/{teamId}/sprints/{sprintId}/results:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+      - $ref: '#/components/parameters/sprintId'
+    get:
+      tags: [teams]
+      operationId: getSprintResults
+      summary: Results of a sprint on the team's current scale
+      description: Never associates a pseudo with its note. `average` and `distribution` are null while the sprint is open or below 3 votes (anonymity threshold); so is `previous.average` for a previous sprint in the same situation.
+      responses:
+        '200':
+          description: The results.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/sprint-results.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
+  parameters:
+    teamId:
+      name: teamId
+      in: path
+      required: true
+      description: 128 random bits, base64url without padding (22 characters).
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{22}$'
+    sprintId:
+      name: sprintId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
   responses:
     BadRequest:
       description: Invalid request (French message).
+      content:
+        application/problem+json:
+          schema:
+            $ref: './schemas/problem.json'
+    NotFound:
+      description: Unknown team or sprint (French message).
+      content:
+        application/problem+json:
+          schema:
+            $ref: './schemas/problem.json'
+    Conflict:
+      description: The request conflicts with the state of the team, for example a closed sprint (French message).
       content:
         application/problem+json:
           schema:

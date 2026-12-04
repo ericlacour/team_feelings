@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -102,9 +103,9 @@ test('une opération hors de la surface prévue est refusée', async () => {
     'openapi.yaml',
     '\ncomponents:',
     `
-  /api/teams:
+  /api/admin/teams:
     get:
-      operationId: listTeams
+      operationId: listAllTeams
       responses:
         '200':
           description: Teams.
@@ -116,7 +117,7 @@ test('une opération hors de la surface prévue est refusée', async () => {
 components:`,
   );
   const { errors } = await validateContract(dir);
-  assert.ok(hasError(errors, 'GET /api/teams'), errors.join('\n'));
+  assert.ok(hasError(errors, 'GET /api/admin/teams'), errors.join('\n'));
 });
 
 test('la route de santé est obligatoire', async () => {
@@ -128,7 +129,9 @@ test('la route de santé est obligatoire', async () => {
 
 test("une réponse d'erreur nommée sans exemple est signalée", async () => {
   const dir = copyContract();
-  rmSync(join(dir, 'examples/problem/bad-request-malformed-body.json'));
+  for (const file of readdirSync(join(dir, 'examples/problem'))) {
+    if (file.startsWith('bad-request')) rmSync(join(dir, 'examples/problem', file));
+  }
   writeFileSync(
     join(dir, 'examples/problem/autre.json'),
     JSON.stringify({ title: 'Bad Request', status: 400, detail: 'x' }),
@@ -179,4 +182,38 @@ components:
   const { errors, stats } = await validateContract(dir);
   assert.equal(stats.asyncapi, true);
   assert.ok(hasError(errors, 'asyncapi.yaml', 'ping'), errors.join('\n'));
+});
+
+test('les résultats refusent toute association pseudo → note (anonymat)', async () => {
+  const dir = copyContract();
+  editJson(dir, 'examples/sprint-results/clos-quatre-votes.json', (s) => {
+    s.notes = { alice: 3, Bob: 4 };
+  });
+  editJson(dir, 'examples/sprint-results/ouvert-quatre-votes.json', (s) => {
+    s.voters = [{ pseudo: 'alice', note: 3 }];
+  });
+  const { errors } = await validateContract(dir);
+  assert.ok(hasError(errors, 'clos-quatre-votes.json', 'notes'), errors.join('\n'));
+  assert.ok(hasError(errors, 'ouvert-quatre-votes.json', 'voters'), errors.join('\n'));
+});
+
+test("l'état d'équipe refuse la note d'un autre pseudo", async () => {
+  const dir = copyContract();
+  editJson(dir, 'examples/team-state/sprint-ouvert-avec-ma-note.json', (s) => {
+    s.sprint.feelings = [{ pseudo: 'Bob', note: 2 }];
+  });
+  const { errors } = await validateContract(dir);
+  assert.ok(hasError(errors, 'sprint-ouvert-avec-ma-note.json', 'feelings'), errors.join('\n'));
+});
+
+test('asyncapi.yaml livré : teamChanged ne peut pas devenir un message entrant', async () => {
+  const dir = copyContract();
+  editText(
+    dir,
+    'asyncapi.yaml',
+    'sendTeamChanged:\n    action: send',
+    'sendTeamChanged:\n    action: receive',
+  );
+  const { errors } = await validateContract(dir);
+  assert.ok(hasError(errors, 'teamChanged', 'send'), errors.join('\n'));
 });

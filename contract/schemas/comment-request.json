@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comment-request.json",
+  "title": "Comment request",
+  "description": "Global comment; trimmed, at most 200 characters, empty to clear it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["comment"],
+  "properties": {
+    "comment": {
+      "type": "string"
+    }
+  }
+}

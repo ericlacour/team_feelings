@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "open-sprint-request.json",
+  "title": "Open sprint request",
+  "description": "Sprint label; trimmed, 1 to 30 characters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["label"],
+  "properties": {
+    "label": {
+      "type": "string"
+    }
+  }
+}

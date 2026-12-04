@@ -1,0 +1,79 @@
+asyncapi: 3.1.0
+info:
+  title: Team Feelings - team WebSocket
+  version: 1.0.0
+  description: |
+    Live updates of a team's screen: raw WebSocket carrying JSON text frames, no STOMP, no SockJS.
+    Every message is an object whose `type` property names it. Operations are written from the
+    webservice's point of view.
+
+    - The channel only **notifies**: after each committed write of the team (scale, sprint opened or
+      closed, comment, feeling), every connection of the team gets `teamChanged`. Each client then
+      reads its own view through the REST API (`getTeamState`, and for the facilitator
+      `listSprints` and `getSprintResults`). No feeling, average or voter ever travels on this
+      channel, so the anonymity rules stay in the REST API alone.
+    - The client never writes through this channel: every write goes through the REST API. Incoming
+      messages are ignored.
+    - A refused write changes nothing and notifies no one.
+  license:
+    name: Proprietary
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:8080
+    protocol: ws
+    description: Local development. Deployed URLs come from `apiBaseUrl` in the front's `/config.json`.
+
+channels:
+  team:
+    address: /ws/teams/{teamId}
+    title: Team channel
+    description: |
+      Opening: the server checks the team (close `4404` if unknown; the client does not reconnect),
+      then sends `teamChanged` with the current revision, so a client that reconnects always reads
+      the current state. Origins are limited to `ALLOWED_ORIGINS`.
+
+      Liveness: server `tick` every 5 s; the client declares the connection lost after 12 s of
+      silence and reconnects immediately, then after 1, 2, 4, 8 s, then every 10 s, reading its
+      view again once reconnected. Incoming messages are limited to 16 KB (close `1009`).
+    parameters:
+      teamId:
+        description: 128 random bits, base64url without padding (22 characters).
+    messages:
+      teamChanged:
+        $ref: '#/components/messages/teamChanged'
+      tick:
+        $ref: '#/components/messages/tick'
+
+operations:
+  sendTeamChanged:
+    action: send
+    channel:
+      $ref: '#/channels/team'
+    summary: The team changed; read your view again.
+    messages:
+      - $ref: '#/channels/team/messages/teamChanged'
+  sendTick:
+    action: send
+    channel:
+      $ref: '#/channels/team'
+    summary: Server sign of life, every 5 s.
+    messages:
+      - $ref: '#/channels/team/messages/tick'
+
+components:
+  messages:
+    teamChanged:
+      name: teamChanged
+      title: teamChanged
+      summary: The team changed; read your view again.
+      payload:
+        $ref: './schemas/team-changed.json'
+    tick:
+      name: tick
+      title: tick
+      summary: Server sign of life, every 5 s.
+      payload:
+        $ref: './schemas/tick.json'

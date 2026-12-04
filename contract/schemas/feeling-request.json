@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feeling-request.json",
+  "title": "Feeling request",
+  "description": "Pseudo and note; a null note is refused with « Choisissez une note avant de valider. ».",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pseudo", "note"],
+  "properties": {
+    "pseudo": {
+      "type": "string"
+    },
+    "note": {
+      "type": ["integer", "null"]
+    }
+  }
+}

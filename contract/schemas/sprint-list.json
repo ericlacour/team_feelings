@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sprint-list.json",
+  "title": "Sprint list",
+  "description": "The team's sprints, most recently opened first.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["sprintId", "label", "current", "closed"],
+    "properties": {
+      "sprintId": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "label": {
+        "type": "string"
+      },
+      "current": {
+        "type": "boolean"
+      },
+      "closed": {
+        "type": "boolean"
+      }
+    }
+  }
+}

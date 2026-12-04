@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feeling.json",
+  "title": "Feeling",
+  "description": "The saved feeling, with the scale in force when it was saved.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pseudo", "note", "scale", "updatedAt"],
+  "properties": {
+    "pseudo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "note": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 10
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -2,8 +2,8 @@
 
 ## 1. Contrat d'échange (`contract/`)
 
-- [ ] 1.1 Routes REST de D1 dans `openapi.yaml` (`joinTeam`, `getTeamState`, `setScale`, `openSprint`, `closeSprint`, `setComment`, `saveFeeling`, `listSprints`, `getSprintResults`), réponses d'erreur `400`, `404`, `409` en `problem+json` ; schémas JSON (équipe, état, sprint, liste, résultats, requêtes) et un exemple par cas, dont un résultat masqué (sous le seuil) et un sprint ouvert ; `ALLOWED_OPERATIONS` mis à jour (D1, D3, D5) — vérif : `npm run validate && npm test` passent ; le schéma des résultats refuse une propriété qui associerait un pseudo à une note
-- [ ] 1.2 `asyncapi.yaml` : canal `/ws/teams/{teamId}`, messages `teamChanged` et `tick`, fermeture `4404` ; `MESSAGE_ACTIONS` mis à jour (D4) — vérif : `npm run validate && npm test` passent ; un message non prévu est refusé
+- [x] 1.1 Routes REST de D1 dans `openapi.yaml` (`joinTeam`, `getTeamState`, `setScale`, `openSprint`, `closeSprint`, `setComment`, `saveFeeling`, `listSprints`, `getSprintResults`), réponses d'erreur `400`, `404`, `409` en `problem+json` ; schémas JSON (équipe, état, sprint, liste, résultats, requêtes) et un exemple par cas, dont un résultat masqué (sous le seuil) et un sprint ouvert ; `ALLOWED_OPERATIONS` mis à jour (D1, D3, D5) — vérif : `npm run validate && npm test` passent ; le schéma des résultats refuse une propriété qui associerait un pseudo à une note
+- [x] 1.2 `asyncapi.yaml` : canal `/ws/teams/{teamId}`, messages `teamChanged` et `tick`, fermeture `4404` ; `MESSAGE_ACTIONS` mis à jour (D4) — vérif : `npm run validate && npm test` passent ; un message non prévu est refusé
 
 ## 2. Domaine (`backend/.../domain`)
 

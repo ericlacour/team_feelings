@@ -1,0 +1,6 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Le sprint « Sprint 11 » existe déjà et il est clos : choisissez un autre libellé."
+}

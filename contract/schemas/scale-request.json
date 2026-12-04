@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scale-request.json",
+  "title": "Scale request",
+  "description": "Maximum note of the scale; outside 3..10 it is refused with a French message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scale"],
+  "properties": {
+    "scale": {
+      "type": "integer"
+    }
+  }
+}
