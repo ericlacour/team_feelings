@@ -1,20 +1,21 @@
 # team_feelings
 Ressenti de l'équipe après un sprint
 
-> **Migration en cours** vers un front Angular, un webservice Java et une base PostgreSQL, partagée par toute l'équipe (même stack que `planning-poker` et `priorisation-epic`). Le prototype `web/` reste **la version à utiliser** jusqu'à la fin de la parité fonctionnelle ; il n'évolue plus fonctionnellement et sera retiré par un change dédié. Étapes : socle technique (fait), parité fonctionnelle (faite), déploiement.
+> **Nouvelle version** (front Angular, webservice Java, base PostgreSQL partagée par toute l'équipe, même stack que `planning-poker` et `priorisation-epic`) : une fois mise en ligne sur Render et Neon, elle devient **la version à utiliser** ; la mise en ligne et les mises à jour suivent le guide [`deploy/README.md`](deploy/README.md). Le prototype `web/` reste disponible jusqu'à son retrait par un change dédié ; il n'évolue plus fonctionnellement. Étapes de la migration : socle technique (fait), parité fonctionnelle (faite), déploiement (prêt, mise en ligne à faire par l'utilisateur).
 
 ## Organisation du dépôt
 
 ```
-web/        prototype statique, version en service (données dans le navigateur)
+web/        prototype statique, disponible jusqu'à son retrait (données dans le navigateur)
 tests/      tests du prototype (node --test et parcours Playwright)
 backend/    webservice Java 25, Spring Boot 4.2, PostgreSQL et Flyway (paquet com.teamfeelings)
 frontend/   front Angular 22
 contract/   contrat d'échange entre le front et le webservice (OpenAPI 3.2, JSON Schema 2020-12)
+deploy/     mise en ligne sur Render et Neon : blueprint, contrôle après déploiement, guide
 openspec/   specs fonctionnelles, communes aux deux versions, et changes en cours
 ```
 
-## Prototype web (page statique, version en service)
+## Prototype web (page statique, disponible jusqu'à son retrait)
 
 En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et note son ressenti sur une échelle de 1 à X. L'animateur règle X (de 3 à 10) pour l'équipe, ouvre le sprint par son libellé et rédige un commentaire global. Pendant le sprint, l'animateur voit le nombre de votes et qui a voté ; quand il clôt le sprint, les votes se figent et les résultats s'affichent (moyenne en jauge, humeur, tendance, répartition). Pour préserver l'anonymat, aucun résultat chiffré n'apparaît avant la clôture, ni pour un sprint clos avec moins de 3 votes. Ouvrir un nouveau sprint clôt le précédent ; un sprint clos ne peut pas être rouvert.
 
@@ -82,6 +83,8 @@ Mêmes fonctions que le prototype (connexion par pseudo, Pilotage de l'animateur
 
 **Écarts avec le prototype**, figé jusqu'à son retrait : le pseudo et le nom d'équipe sont limités à 40 caractères dans la nouvelle version seulement, et seule la nouvelle version partage les données entre postes et met les écrans à jour en temps réel.
 
+**En ligne** : front sur Render (`team-feelings-app`), webservice sur Render (`team-feelings-api`), base sur Neon (`team-feelings`). Création des services, vérification (`node deploy/smoke.mjs`), mises à jour et dépannage : [`deploy/README.md`](deploy/README.md). À l'ouverture, si le webservice est en veille, l'application affiche « Réveil du service… » le temps qu'il réponde.
+
 **Prérequis** : JDK 25, Node 24.15 ou plus, et Docker ou un PostgreSQL local (16 ou plus ; la CI utilise PostgreSQL 17).
 
 ### Lancer en local
@@ -122,6 +125,12 @@ Contrat, dans `contract/` :
 npm ci && npm run format:check && npm run validate && npm test
 ```
 
+Blueprint Render et contrôle après déploiement (`deploy/`), toujours dans `contract/` (Node 24) :
+
+```bash
+npx prettier --config .prettierrc --check ../deploy && node --test "../deploy/*.test.mjs"
+```
+
 Webservice, dans `backend/` (Spotless, Error Prone, tests, couverture ; `./mvnw spotless:apply` corrige le format). Les tests démarrent PostgreSQL 17 avec Docker (Testcontainers) ; sans Docker, `TEST_DATABASE_URL` désigne une base jetable, où Flyway applique les migrations :
 
 ```bash
@@ -134,7 +143,7 @@ Front, dans `frontend/` (les tests unitaires vérifient aussi que la charte repr
 npm run lint && npm run format:check && npm test && npm run build:e2e
 ```
 
-E2e du front sur Chromium, Firefox et WebKit, avec un webservice simulé (connexion, webservice injoignable, WebSocket perdu), après `npx playwright install chromium firefox webkit` :
+E2e du front sur Chromium, Firefox et WebKit, avec un webservice simulé (connexion, webservice injoignable, WebSocket perdu, réveil du service), après `npx playwright install chromium firefox webkit` :
 
 ```bash
 npm run e2e
@@ -164,7 +173,7 @@ PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium JOURNEYS_DATABASE_URL=postgre
 
 ### Intégration continue et sécurité
 
-À chaque pull request et à chaque push sur `main` : `ci.yml` (jobs `openspec`, `store` et `e2e` du prototype ; `contract`, `backend` avec PostgreSQL 17 et l'image Docker démarrée sous un UID arbitraire en lecture seule, `frontend` avec l'e2e sur trois navigateurs, `journeys` avec les parcours de bout en bout sur le vrai webservice et PostgreSQL 17), `codeql.yml`, `gitleaks.yml`, `dependency-review.yml` (PR seulement) et `actionlint.yml`. Dependabot couvre `/`, `/frontend`, `/contract`, `/backend` (Maven et Docker) et les actions.
+À chaque pull request et à chaque push sur `main` : `ci.yml` (jobs `openspec`, `store` et `e2e` du prototype ; `contract`, avec les tests du blueprint Render et de `deploy/smoke.mjs`, `backend` avec PostgreSQL 17 et l'image Docker démarrée sous un UID arbitraire en lecture seule, `frontend` avec l'e2e sur trois navigateurs, `journeys` avec les parcours de bout en bout sur le vrai webservice et PostgreSQL 17), `codeql.yml`, `gitleaks.yml`, `dependency-review.yml` (PR seulement) et `actionlint.yml`. Dependabot couvre `/`, `/frontend`, `/contract`, `/backend` (Maven et Docker) et les actions.
 
 ### Réglages GitHub à activer à la main
 

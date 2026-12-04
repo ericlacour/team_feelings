@@ -1,4 +1,5 @@
-// Serveur statique minimal pour l'e2e : sert dist/ avec la réécriture SPA, comme le site statique Render.
+// Serveur statique minimal pour l'e2e et deploy/smoke.mjs en local : sert dist/ avec la réécriture SPA
+// et les en-têtes de sécurité, comme le site statique Render (deploy/render.yaml).
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -30,6 +31,9 @@ createServer((request, response) => {
   response.writeHead(200, {
     'Content-Type': types[extname(file)] ?? 'application/octet-stream',
     'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
   });
   createReadStream(file)
     .on('error', () => response.destroy())
