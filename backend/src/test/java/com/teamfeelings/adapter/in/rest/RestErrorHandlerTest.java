@@ -44,7 +44,7 @@ class RestErrorHandlerTest extends PostgresTestBase {
         "/api/teams/"
             + api.put(
                     "/api/teams",
-                    "{\"name\":" + str("Ex " + UUID.randomUUID()).substring(0, 20) + "\"}")
+                    "{\"name\":" + str("Ex " + UUID.randomUUID().toString().substring(0, 8)) + "}")
                 .expect(200, "team")
                 .json()
                 .get("teamId")
