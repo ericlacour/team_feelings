@@ -171,6 +171,19 @@ body {
 .bandeau .message:not(:empty) { padding: 2px 10px; }
 .bandeau .saisie-zone { min-height: 0; }
 
+/* Ligne « Ouvrir un sprint » + bouton « Clore le sprint », compact pour ne pas grandir le Pilotage (change cloture-sprint, D5) */
+.ligne-sprint-tete { justify-content: space-between; align-items: center; }
+.bandeau .bouton-cloture {
+  padding: 1px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: transparent;
+  color: var(--primary-foreground);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+.bandeau .bouton-cloture:hover:not(:disabled) { border-color: var(--sable); }
+.sprint-clos { color: var(--violine); max-width: 60ch; }
+
 .bandeau-titre { margin: 0; font-size: 22px; font-weight: 700; }
 .bandeau label { font-weight: 600; }
 .bandeau .message { color: var(--primary-foreground); }

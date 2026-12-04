@@ -1,6 +1,6 @@
 // Interface — voir design.md, décision D4. Tout accès aux données passe par store.js.
 // ?v= : même numéro de version que dans index.html (évite un store.js ancien resté en cache).
-import { createStore, createMemoryStorage, DATA_KEY, ANONYMITY_MIN, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=9';
+import { createStore, createMemoryStorage, DATA_KEY, ANONYMITY_MIN, SCALE_MIN, SCALE_MAX, SPRINT_LABEL_MAX, COMMENT_MAX } from './store.js?v=10';
 
 const SESSION_KEY = 'team_feelings.session';
 
@@ -112,21 +112,33 @@ function render() {
       ? "Votre synthèse du sprint pour l'équipe"
       : "Ouvrez d'abord un sprint pour saisir un commentaire.";
     updateCounter();
+    $('bouton-cloture').disabled = !sprint || sprint.closed;
   }
 
-  // Sprint en cours et ressenti (tous les rôles)
+  // Sprint en cours et ressenti (tous les rôles) ; sprint clos : votes figés (change cloture-sprint, D6)
+  const closed = Boolean(sprint && sprint.closed);
+  $('surtitre-ressenti').textContent = closed ? 'Sprint clos' : 'Sprint en cours';
   $('titre-ressenti').textContent = sprint ? sprint.label : 'Aucun sprint';
   $('aucun-sprint').hidden = Boolean(sprint);
   $('aucun-sprint').textContent = isAnimator
     ? "Aucun sprint n'est ouvert pour le moment. Ouvrez un sprint dans le bloc Pilotage."
     : "Aucun sprint n'est ouvert pour le moment. Attendez que l'animateur ouvre le sprint.";
-  $('form-ressenti').hidden = !sprint;
+  $('form-ressenti').hidden = !sprint || closed;
+  $('sprint-clos').hidden = !closed;
+  if (closed) {
+    const mine = sprint.myFeeling;
+    $('sprint-clos').textContent = [
+      'Ce sprint est clos : les votes sont figés.',
+      mine ? `Votre note : ${mine.note} sur ${mine.scale}.` : '',
+      isAnimator ? 'Ouvrez le prochain sprint dans le bloc Pilotage.' : "Attendez que l'animateur ouvre le prochain sprint.",
+    ].filter(Boolean).join(' ');
+  }
 
   const comment = sprint ? sprint.comment : '';
   $('commentaire-lecture').hidden = isAnimator || !comment;
   $('commentaire-lecture-texte').textContent = comment;
 
-  if (sprint) {
+  if (sprint && !closed) {
     const mine = sprint.myFeeling;
     const preselect = mine && mine.scale === state.scale ? mine.note : null;
     renderNotes(state.scale, preselect);
@@ -176,7 +188,7 @@ async function refreshResults() {
   select.hidden = false;
   select.replaceChildren(...sprints.map((sprint) => Object.assign(document.createElement('option'), {
     value: sprint.label,
-    textContent: sprint.current ? `${sprint.label} (en cours)` : sprint.label,
+    textContent: sprint.current ? `${sprint.label} (${sprint.closed ? 'clos' : 'en cours'})` : sprint.label,
     selected: sprint.label === shown,
   })));
 
@@ -361,11 +373,13 @@ function renderConversion(element, convertedCount) {
     : `${convertedCount} notes converties depuis une autre échelle`;
 }
 
-// Trois états exclusifs : aucun vote, en attente (sous le seuil d'anonymat), résultats (change seuil-anonymat-resultats, D2)
+// États exclusifs : aucun vote ; sprint en cours, ouvert (change cloture-sprint, D4) ; sprint clos sous le seuil
+// d'anonymat (change seuil-anonymat-resultats, D2) ; résultats. Les deux états intermédiaires partagent #resultats-attente.
 function renderResults(results) {
-  const state = results.votes === 0 ? 'vide' : results.masked ? 'attente' : 'resultats';
+  const state = results.votes === 0 ? 'vide' : !results.closed ? 'en-cours' : results.masked ? 'insuffisant' : 'resultats';
+  const waiting = state === 'en-cours' || state === 'insuffisant';
   $('resultats-vide').hidden = state !== 'vide';
-  $('resultats-attente').hidden = state !== 'attente';
+  $('resultats-attente').hidden = !waiting;
   $('resultats-contenu').hidden = state !== 'resultats';
   $('resultats-votants').hidden = state !== 'resultats';
 
@@ -376,8 +390,10 @@ function renderResults(results) {
     if (state === 'vide') {
       showEmptyResults('Aucun vote enregistré pour ce sprint.');
     } else {
-      $('resultats-attente-message').textContent =
-        `Résultats visibles à partir de ${ANONYMITY_MIN} votes : encore ${plural(results.missing, 'vote', 'votes')} à recueillir.`;
+      const votes = plural(results.votes, 'vote', 'votes');
+      $('resultats-attente-message').textContent = state === 'en-cours'
+        ? `${votes} pour l'instant. Les résultats s'afficheront à la clôture du sprint, à partir de ${ANONYMITY_MIN} votes.`
+        : `Sprint clos avec ${votes} : résultats non affichés (${ANONYMITY_MIN} votes minimum).`;
       renderVoters($('resultats-attente-votants'), results.voters);
       renderConversion($('resultats-attente-conversion'), results.convertedCount);
     }
@@ -450,7 +466,27 @@ $('form-sprint').addEventListener('submit', async (event) => {
     $('sprint-libelle').value = '';
     showMessage($('ressenti-message'), '');
     await refresh();
-    showMessage($('pilotage-message'), `« ${sprint.label} » est le sprint en cours.`, 'succes');
+    showMessage($('pilotage-message'), sprint.closed
+      ? `« ${sprint.closed} » est clos et « ${sprint.label} » est le sprint en cours.`
+      : `« ${sprint.label} » est le sprint en cours.`, 'succes');
+  });
+});
+
+// Clôture du sprint en cours, après confirmation : définitive (change cloture-sprint, D5)
+$('bouton-cloture').addEventListener('click', async () => {
+  if (!state.sprint || state.sprint.closed) return;
+  await run($('pilotage-message'), async () => {
+    const label = state.sprint.label;
+    const { votes } = await store.getSprintResults(session.team, label);
+    const consequence = votes < ANONYMITY_MIN
+      ? `Avec ${plural(votes, 'vote', 'votes')}, les résultats ne seront jamais affichés (${ANONYMITY_MIN} votes minimum).`
+      : 'Les votes seront figés et les résultats affichés.';
+    if (!window.confirm(`Clore « ${label} » ? ${consequence} Cette action est définitive.`)) return;
+    const closed = await store.closeSprint(session.team);
+    selectedSprint = null; // les Résultats montrent le sprint qui vient d'être clos
+    showMessage($('ressenti-message'), '');
+    await refresh();
+    showMessage($('pilotage-message'), `« ${closed.label} » est clos.`, 'succes');
   });
 });
 
@@ -484,9 +520,20 @@ $('resultats-sprint').addEventListener('change', async (event) => {
 });
 
 // Un vote enregistré dans un autre onglet du même navigateur met à jour les Résultats (design D6).
-// Seuls les Résultats sont rafraîchis, pour ne pas écraser une saisie en cours dans cet onglet.
+// Seuls les Résultats sont rafraîchis, pour ne pas écraser une saisie en cours dans cet onglet, sauf si le sprint
+// en cours a changé ou vient d'être clos : la vue entière est alors redessinée (change cloture-sprint, D7).
+async function onStorageChange() {
+  const next = await store.getTeamState(session.team, session.pseudo);
+  const sprintKey = (s) => (s ? `${s.label}|${s.closed}` : '');
+  if (!state || sprintKey(next.sprint) !== sprintKey(state.sprint)) {
+    await refresh();
+  } else {
+    await refreshResults();
+  }
+}
+
 window.addEventListener('storage', (event) => {
-  if (event.key === DATA_KEY && session) refreshResults().catch((error) => console.error(error));
+  if (event.key === DATA_KEY && session) onStorageChange().catch((error) => console.error(error));
 });
 
 document.documentElement.setAttribute('data-app-prete', '');

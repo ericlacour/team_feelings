@@ -3,7 +3,7 @@ Ressenti de l'équipe après un sprint
 
 ## Prototype web (page statique)
 
-En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et note son ressenti sur une échelle de 1 à X. L'animateur règle X (de 3 à 10) pour l'équipe, ouvre le sprint par son libellé et rédige un commentaire global. L'animateur suit les résultats du sprint (moyenne en jauge, humeur, tendance, répartition et votants) ; pour préserver l'anonymat, la moyenne et la répartition n'apparaissent qu'à partir de 3 votes.
+En fin de sprint, chaque personne de l'équipe se connecte avec un pseudo et note son ressenti sur une échelle de 1 à X. L'animateur règle X (de 3 à 10) pour l'équipe, ouvre le sprint par son libellé et rédige un commentaire global. Pendant le sprint, l'animateur voit le nombre de votes et qui a voté ; quand il clôt le sprint, les votes se figent et les résultats s'affichent (moyenne en jauge, humeur, tendance, répartition). Pour préserver l'anonymat, aucun résultat chiffré n'apparaît avant la clôture, ni pour un sprint clos avec moins de 3 votes. Ouvrir un nouveau sprint clôt le précédent ; un sprint clos ne peut pas être rouvert.
 
 **Lancer l'application** (les modules JavaScript ne se chargent pas en ouvrant le fichier par double-clic) :
 
@@ -19,13 +19,13 @@ py -m http.server 8000 -d web
 
 puis ouvrir http://localhost:8000. Sans Python, `npx serve web -l 8000` fonctionne aussi.
 
-**Lancer les tests** de la couche données (Node 18 ou plus, aucune dépendance) :
+**Lancer les tests** de la couche données (Node 18 ou plus, aucune dépendance à installer) :
 
 ```bash
 npm test
 ```
 
-**Lancer le parcours complet dans un navigateur** (Playwright, 64 vérifications des scénarios d'interface). Préparation, une seule fois :
+**Lancer le parcours complet dans un navigateur** (Playwright, 86 vérifications des scénarios d'interface). Préparation, une seule fois :
 
 ```bash
 npm install
@@ -39,6 +39,18 @@ Puis :
 
 ```bash
 npm run test:e2e
+```
+
+Si le Chromium installé ne correspond pas à la version attendue par Playwright (par exemple en session Claude Code dans le cloud), indiquer son chemin dans `CHROMIUM_PATH` :
+
+```bash
+CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e
+```
+
+**Valider les specs OpenSpec** (OpenSpec est une dépendance de développement, installée par `npm install`) :
+
+```bash
+npm run spec
 ```
 
 > ⚠️ Prototype : les données sont enregistrées uniquement dans le navigateur (`localStorage`). Elles ne sont pas partagées entre postes et disparaissent si on efface les données du site. La persistance partagée arrivera avec la stack Angular / Java / PostgreSQL (voir `openspec/changes/saisie-ressenti-sprint/design.md`).
