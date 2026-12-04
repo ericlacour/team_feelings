@@ -7,7 +7,7 @@
 
 ## 2. Domaine (`backend/.../domain`)
 
-- [ ] 2.1 Normalisation, `Team`, `Sprint`, `Feeling` et leurs règles : échelle 3..10, libellé 1..30, commentaire ≤ 200, pseudo et équipe 1..40 après `trim`, note 1..échelle, ouverture (clôture du sprint précédent, libellé clos refusé, libellé du sprint en cours sans effet), clôture définitive, vote refusé sur un sprint clos ; messages exacts de `store.js` (D2, D3) — vérif : un test JUnit par scénario de règle des specs `connexion`, `pilotage-sprint` et `ressenti-sprint` ; normalisation testée sur accents, casse et espaces
+- [x] 2.1 Normalisation, `Team`, `Sprint`, `Feeling` et leurs règles : échelle 3..10, libellé 1..30, commentaire ≤ 200, pseudo et équipe 1..40 après `trim`, note 1..échelle, ouverture (clôture du sprint précédent, libellé clos refusé, libellé du sprint en cours sans effet), clôture définitive, vote refusé sur un sprint clos ; messages exacts de `store.js` (D2, D3) — vérif : un test JUnit par scénario de règle des specs `connexion`, `pilotage-sprint` et `ressenti-sprint` ; normalisation testée sur accents, casse et espaces
 - [ ] 2.2 `ScaleConversion` et `SprintResults` : moyenne exacte, répartition arrondie, votants triés, notes converties, seuil de 3 votes, masquage du sprint ouvert, sprint précédent (D3) — vérif : tests des scénarios chiffrés de `resultats-sprint` (4,0 ; 3,7 ; 7,0 sur 10 ; 7,75 → 8 ; seuil à 1, 2 et 3 votes ; sprint ouvert) ; propriétés jqwik (1 et maximum conservés, aucun agrégat sous 3 votes ni pour un sprint ouvert) ; JaCoCo ≥ 90 % des lignes du domaine
 
 ## 3. Persistance et cas d'usage
