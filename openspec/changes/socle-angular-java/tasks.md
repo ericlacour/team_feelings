@@ -19,8 +19,8 @@
 
 ## 4. Front (`frontend/`)
 
-- [ ] 4.1 Squelette Angular 22 (composants autonomes, mode strict), Vitest avec seuils de couverture, ESLint, Prettier, Playwright (D3) — vérif : `npm run lint && npm run format:check && npm test && npm run build` passent
-- [ ] 4.2 Charte : variables CSS de `web/style.css` reprises dans `src/styles/` (D3) — vérif : mêmes valeurs que le prototype (couleurs OVIA, rayons, police), comparées par un test qui lit les deux fichiers
+- [x] 4.1 Squelette Angular 22 (composants autonomes, mode strict), Vitest avec seuils de couverture, ESLint, Prettier, Playwright (D3) — vérif : `npm run lint && npm run format:check && npm test && npm run build` passent
+- [x] 4.2 Charte : variables CSS de `web/style.css` reprises dans `src/styles/` (D3) — vérif : mêmes valeurs que le prototype (couleurs OVIA, rayons, police), comparées par un test qui lit les deux fichiers
 - [ ] 4.3 `config.json` (`write-config.mjs`, `api-base-url.mjs` et leurs tests) et page provisoire avec l'indicateur de disponibilité du webservice (D3) — vérif : tests unitaires des deux états ; e2e Playwright sur Chromium, Firefox et WebKit avec une réponse de santé simulée
 
 ## 5. CI, sécurité et documentation

@@ -1,0 +1,96 @@
+/* Règles de base et composants communs, reprises de web/style.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--police);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--foreground);
+  background: var(--background);
+  border-top: 3px solid transparent;
+  border-image: var(--filet-signature) 1;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.entete {
+  text-align: center;
+  margin-bottom: 32px;
+  padding-top: 16px;
+}
+
+.titre {
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--violine);
+  margin: 0 0 12px;
+}
+
+.accent {
+  color: var(--cavalier);
+}
+
+.sous-titre {
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.carte {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.bouton {
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  padding: 11px 28px;
+  cursor: pointer;
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    border-color var(--transition),
+    background-color var(--transition);
+}
+.bouton:hover {
+  transform: translateY(-2px);
+}
+.bouton:active {
+  transform: translateY(0);
+}
+.bouton:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.bouton-secondaire {
+  background: var(--card);
+  color: var(--cavalier);
+  border: 1px solid var(--border);
+  padding: 9px 20px;
+}
+.bouton-secondaire:hover {
+  border-color: var(--sable);
+}
