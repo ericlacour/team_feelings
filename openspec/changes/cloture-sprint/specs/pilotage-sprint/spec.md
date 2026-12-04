@@ -51,7 +51,7 @@ Le système SHALL permettre à l'animateur d'ouvrir un sprint en saisissant son 
 - **THEN** l'ouverture est refusée
 - **AND** un message indique que le libellé est obligatoire
 
-#### Scenario: Libellé d'un sprint clos
+#### Scenario: Libellé déjà utilisé
 - **GIVEN** le sprint « Sprint 11 » existe et il est clos
 - **WHEN** l'animateur ouvre un sprint avec le libellé « sprint 11 »
 - **THEN** l'ouverture est refusée

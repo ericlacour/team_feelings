@@ -95,17 +95,22 @@ Le système SHALL afficher l'écart entre la moyenne du sprint choisi et celle d
 ### Requirement: Seuil d'anonymat des résultats
 Le système MUST NOT afficher ni transmettre à l'interface la moyenne, l'humeur, la répartition ou la tendance d'un sprint ayant reçu moins de 3 votes, votes de l'animateur compris, même une fois ce sprint clos. Pour un sprint clos sous ce seuil, le bloc « Résultats » SHALL afficher le nombre de votes, les votants et indiquer que les résultats ne seront pas affichés.
 
-#### Scenario: Sprint clos avec deux votes
+#### Scenario: Deux votes
 - **GIVEN** le sprint choisi est clos et a reçu 2 votes, dont celui de l'animateur
 - **WHEN** l'animateur affiche les résultats
 - **THEN** le bloc indique « Sprint clos avec 2 votes : résultats non affichés (3 votes minimum). »
 - **AND** il affiche les 2 votants
 - **AND** aucune moyenne, aucune humeur, aucune répartition et aucune tendance ne sont affichées ni transmises à l'interface
 
-#### Scenario: Sprint clos avec un vote
+#### Scenario: Un vote
 - **GIVEN** le sprint choisi est clos et a reçu 1 vote
 - **WHEN** l'animateur affiche les résultats
 - **THEN** le bloc indique « Sprint clos avec 1 vote : résultats non affichés (3 votes minimum). »
+
+#### Scenario: Seuil atteint
+- **GIVEN** le sprint en cours est ouvert et a reçu 3 votes
+- **WHEN** l'animateur clôt le sprint
+- **THEN** la moyenne, l'humeur et la répartition des 3 votes s'affichent sans autre action de l'animateur
 
 #### Scenario: Sprint ouvert sous le seuil
 - **GIVEN** le sprint en cours est ouvert et a reçu 2 votes
