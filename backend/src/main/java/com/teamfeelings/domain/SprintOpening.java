@@ -14,6 +14,8 @@ public sealed interface SprintOpening {
   record Create(String label, Sprint toClose) implements SprintOpening {}
 
   /**
+   * Décide de l'ouverture.
+   *
    * @param label libellé déjà nettoyé et validé
    * @param sameLabel sprint de l'équipe portant ce libellé (sans tenir compte de la casse), ou
    *     {@code null}

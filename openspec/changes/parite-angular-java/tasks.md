@@ -12,7 +12,7 @@
 
 ## 3. Persistance et cas d'usage
 
-- [ ] 3.1 Migration `V2__equipes_sprints_ressentis.sql` (D2) et dépôts JDBC — vérif : `FlywayMigrationTest` étendu (tables, contraintes d'unicité et `CHECK`) ; tests des dépôts sur PostgreSQL (écriture et relecture, unicité insensible à la casse)
+- [x] 3.1 Migration `V2__equipes_sprints_ressentis.sql` (D2) et dépôts JDBC — vérif : `FlywayMigrationTest` étendu (tables, contraintes d'unicité et `CHECK`) ; tests des dépôts sur PostgreSQL (écriture et relecture, unicité insensible à la casse)
 - [ ] 3.2 Cas d'usage de D1 avec verrou de la ligne `team` à chaque écriture et `revision` incrémentée (D3) — vérif : tests d'intégration ; test de concurrence (clôture et vote lancés en parallèle de nombreuses fois : aucun vote enregistré après `closed_at`) ; un échec de validation ne modifie rien
 
 ## 4. Routes REST et erreurs

@@ -43,6 +43,8 @@ public record SprintResults(
   }
 
   /**
+   * Calcule les résultats d'un sprint.
+   *
    * @param sprint sprint consulté
    * @param feelings ses ressentis
    * @param scale échelle actuelle de l'équipe
