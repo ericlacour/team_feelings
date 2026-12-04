@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comment-response.json",
+  "title": "Comment response",
+  "description": "The sprint label and its comment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["label", "comment"],
+  "properties": {
+    "label": {
+      "type": "string"
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

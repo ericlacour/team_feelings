@@ -1,0 +1,14 @@
+[
+  {
+    "sprintId": 12,
+    "label": "Sprint 12",
+    "current": true,
+    "closed": false
+  },
+  {
+    "sprintId": 11,
+    "label": "Sprint 11",
+    "current": false,
+    "closed": true
+  }
+]

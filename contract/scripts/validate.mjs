@@ -14,11 +14,22 @@ import { parse as parseYaml } from 'yaml';
 const require = createRequire(import.meta.url);
 
 // Surface autorisée : chaque change ajoute ici les opérations et les messages qu'il prévoit.
-export const ALLOWED_OPERATIONS = ['GET /api/health'];
+export const ALLOWED_OPERATIONS = [
+  'GET /api/health',
+  'PUT /api/teams',
+  'GET /api/teams/{teamId}/state',
+  'PUT /api/teams/{teamId}/scale',
+  'GET /api/teams/{teamId}/sprints',
+  'POST /api/teams/{teamId}/sprints',
+  'POST /api/teams/{teamId}/sprints/current/close',
+  'PUT /api/teams/{teamId}/sprints/{sprintId}/comment',
+  'PUT /api/teams/{teamId}/sprints/{sprintId}/feelings',
+  'GET /api/teams/{teamId}/sprints/{sprintId}/results',
+];
 // Opérations obligatoires, dès le socle.
 const REQUIRED_OPERATIONS = ['GET /api/health'];
-// Message WebSocket → action de l'opération, du point de vue du webservice (vide tant qu'il n'y a pas d'asyncapi.yaml).
-export const MESSAGE_ACTIONS = {};
+// Message WebSocket → action de l'opération, du point de vue du webservice.
+export const MESSAGE_ACTIONS = { teamChanged: 'send', tick: 'send' };
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query'];
 const SCHEMA_REF = /^\.\/schemas\/([a-z0-9-]+)\.json$/;
 

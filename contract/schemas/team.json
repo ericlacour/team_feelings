@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "team.json",
+  "title": "Team",
+  "description": "A team and its scale.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["teamId", "name", "scale"],
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 10
+    }
+  }
+}

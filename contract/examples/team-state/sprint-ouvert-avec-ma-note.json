@@ -1,0 +1,16 @@
+{
+  "teamId": "Qm7tY2wR9pLk4XcV8bNz3D",
+  "name": "Licorne",
+  "scale": 5,
+  "sprint": {
+    "sprintId": 12,
+    "label": "Sprint 12",
+    "comment": "Bonne livraison malgré les absences",
+    "closed": false,
+    "myFeeling": {
+      "note": 4,
+      "scale": 5,
+      "updatedAt": "2026-12-04T10:15:00Z"
+    }
+  }
+}

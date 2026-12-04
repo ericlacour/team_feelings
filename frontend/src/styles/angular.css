@@ -1,0 +1,43 @@
+/*
+ * Ajouts propres au front Angular, sans changer la mise en page du prototype.
+ */
+
+/* Les composants des blocs ne créent pas de boîte : leurs sections restent les cellules de la grille. */
+app-login,
+app-team,
+app-feeling-card,
+app-results-card,
+app-pilotage-card {
+  display: contents;
+}
+
+.grille-equipe .carte,
+.grille-equipe .bandeau {
+  margin-bottom: 0;
+}
+
+/* Connexion temps réel perdue (spec partage-equipe) : bandeau superposé, sans hauteur en plus. */
+.connexion-perdue {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  background: var(--violine);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.connexion-perdue:empty {
+  display: none;
+}
+
+/* Nom de l'équipe en titre de niveau 1 (accessibilité), rendu identique au paragraphe du prototype */
+h1.barre-equipe {
+  margin: 0;
+  line-height: normal;
+}

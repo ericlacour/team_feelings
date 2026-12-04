@@ -1,0 +1,6 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "L'échelle doit être un nombre entier compris entre 3 et 10."
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "close-sprint-response.json",
+  "title": "Close sprint response",
+  "description": "The closed sprint and its number of votes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["label", "votes"],
+  "properties": {
+    "label": {
+      "type": "string"
+    },
+    "votes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

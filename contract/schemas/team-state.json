@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "team-state.json",
+  "title": "Team state",
+  "description": "The team as seen by one pseudo: only that pseudo's feeling, never the others'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["teamId", "name", "scale", "sprint"],
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 10
+    },
+    "sprint": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sprintId", "label", "comment", "closed", "myFeeling"],
+          "properties": {
+            "sprintId": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "comment": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "closed": {
+              "type": "boolean"
+            },
+            "myFeeling": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["note", "scale", "updatedAt"],
+                  "properties": {
+                    "note": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "minimum": 3,
+                      "maximum": 10
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "sprintId": 12,
+  "label": "Sprint 12",
+  "scale": 5,
+  "closed": true,
+  "votes": 2,
+  "average": null,
+  "distribution": null,
+  "voters": ["Bob", "Carole"],
+  "convertedCount": 1,
+  "masked": true,
+  "missing": 1,
+  "previous": null
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "open-sprint-response.json",
+  "title": "Open sprint response",
+  "description": "The current sprint after the request, and the label of the sprint closed on the way (null if none).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sprintId", "label", "closed"],
+  "properties": {
+    "sprintId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "closed": {
+      "type": ["string", "null"]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "sprintId": 12,
+  "label": "Sprint 12",
+  "scale": 5,
+  "closed": false,
+  "votes": 4,
+  "average": null,
+  "distribution": null,
+  "voters": ["alice", "Bob", "Carole", "David"],
+  "convertedCount": 0,
+  "masked": false,
+  "missing": 0,
+  "previous": {
+    "label": "Sprint 11",
+    "average": 3.25
+  }
+}

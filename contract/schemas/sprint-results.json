@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sprint-results.json",
+  "title": "Sprint results",
+  "description": "Aggregates of a sprint on the current scale. Never a pseudo with its note: voters are listed alone. average, distribution and previous.average are null while the sprint is open or below 3 votes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sprintId",
+    "label",
+    "scale",
+    "closed",
+    "votes",
+    "average",
+    "distribution",
+    "voters",
+    "convertedCount",
+    "masked",
+    "missing",
+    "previous"
+  ],
+  "properties": {
+    "sprintId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "label": {
+      "type": "string"
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 10
+    },
+    "closed": {
+      "type": "boolean"
+    },
+    "votes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "average": {
+      "type": ["number", "null"],
+      "minimum": 1,
+      "maximum": 10
+    },
+    "distribution": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 10,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "voters": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "convertedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "masked": {
+      "type": "boolean",
+      "description": "Fewer than 3 votes."
+    },
+    "missing": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Votes still missing to reach the threshold."
+    },
+    "previous": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "average"],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "average": {
+              "type": ["number", "null"]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

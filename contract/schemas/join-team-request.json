@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "join-team-request.json",
+  "title": "Join team request",
+  "description": "Team name; trimmed, 1 to 40 characters (checked by the webservice with a French message).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "properties": {
+    "name": {
+      "type": "string"
+    }
+  }
+}

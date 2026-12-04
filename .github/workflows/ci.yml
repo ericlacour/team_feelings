@@ -177,3 +177,58 @@ jobs:
           name: frontend-e2e-results
           path: frontend/test-results/
           retention-days: 7
+
+  # Parcours de bout en bout (frontend/e2e-journeys/) : vrai webservice (jar) sur PostgreSQL 17 et front
+  # construit, sur Chromium, Firefox et WebKit ; deux postes simulés par deux contextes de navigateur.
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: team_feelings
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d team_feelings"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: Jar du webservice
+        working-directory: backend
+        run: ./mvnw -B package -DskipTests
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      # Front construit pour un webservice sur http://localhost:8080 (démarré par la configuration Playwright)
+      - run: npm run build:e2e
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium firefox webkit
+        working-directory: frontend
+      - run: npm run e2e:journeys
+        working-directory: frontend
+        env:
+          JOURNEYS_DATABASE_URL: postgresql://ci:ci@localhost:5432/team_feelings
+      - name: Traces des parcours en échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: journeys-results
+          path: frontend/test-results/
+          retention-days: 7
