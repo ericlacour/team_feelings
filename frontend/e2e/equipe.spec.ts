@@ -131,11 +131,19 @@ test('service en veille : « Réveil du service… », puis connexion dès qu’
   await expect(wake.getByRole('heading', { level: 1 })).toHaveText('Réveil du service…');
   await expect(wake).toContainText('Ça peut prendre jusqu’à 2 minutes.');
   await expect(page.locator('#form-connexion')).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   awake = true;
   await expect(page.locator('#form-connexion')).toBeVisible();
   await expect(wake).toHaveCount(0);
+});
+
+// Analyse axe dans un test à part, terminé sur l'écran de réveil : sous Firefox, la page plantait
+// (« Page crashed ») quand l'application quittait cet écran juste après une analyse.
+test('écran « Réveil du service… » accessible', async ({ page }) => {
+  await mockHealth(page, () => false);
+  await page.goto('/');
+  await expect(page.locator('#reveil-titre')).toHaveText('Réveil du service…');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('rechargement de l’écran équipe pendant la veille : écran équipe sans reconnexion', async ({
