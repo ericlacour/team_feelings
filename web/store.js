@@ -43,8 +43,16 @@ function sortedSprints(team) {
   return entries;
 }
 
+/**
+ * Un sprint est clos s'il porte une date de clôture ou s'il n'est pas le sprint en cours (change cloture-sprint, D1) :
+ * ouvrir un sprint clôt le précédent, et les sprints antérieurs à la clôture, sans closedAt, sont clos par cette règle.
+ */
+function isClosed(team, key) {
+  return Boolean(team.sprints[key]?.closedAt) || key !== team.currentSprint;
+}
+
 /** Agrégats d'un sprint sur l'échelle donnée, sans jamais associer un pseudo à sa note. */
-function computeResults(sprint, scale) {
+function computeResults(sprint, scale, closed) {
   const distribution = new Array(scale).fill(0);
   const voters = [];
   let total = 0;
@@ -61,12 +69,16 @@ function computeResults(sprint, scale) {
   // Seuil d'anonymat (change seuil-anonymat-resultats, D1) : sous ANONYMITY_MIN votes, ni moyenne ni répartition
   // ne quittent la couche données, pour ne pas révéler de note individuelle.
   const masked = votes < ANONYMITY_MIN;
+  // Clôture (change cloture-sprint, D3) : rien de chiffré ne sort tant que le sprint est ouvert, sinon
+  // l'écart entre deux affichages successifs révélerait la note du dernier votant.
+  const hidden = masked || !closed;
   return {
     label: sprint.label,
     scale,
+    closed,
     votes,
-    average: masked ? null : total / votes,
-    distribution: masked ? null : distribution,
+    average: hidden ? null : total / votes,
+    distribution: hidden ? null : distribution,
     voters,
     convertedCount,
     masked,
@@ -155,7 +167,11 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       return teamView(team);
     },
 
-    /** Ouvre un sprint (ou rouvre un sprint existant de même libellé) et en fait le sprint en cours. */
+    /**
+     * Ouvre un sprint et en fait le sprint en cours, en clôturant le sprint en cours s'il est encore ouvert.
+     * Le libellé d'un sprint clos est refusé ; celui du sprint en cours ouvert ne change rien (change cloture-sprint, D2).
+     * Renvoie le libellé ouvert et celui du sprint clos au passage (ou null).
+     */
     async openSprint(teamName, label) {
       const cleanLabel = clean(label);
       if (!cleanLabel) throw new StoreError('Le libellé du sprint est obligatoire.');
@@ -165,14 +181,36 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       const data = load();
       const team = findTeam(data, teamName);
       const key = normalize(cleanLabel);
-      if (!team.sprints[key]) {
-        team.sprints[key] = { label: cleanLabel, comment: '', feelings: {} };
+      const existing = team.sprints[key];
+      if (existing) {
+        if (isClosed(team, key)) {
+          throw new StoreError(`Le sprint « ${existing.label} » existe déjà et il est clos : choisissez un autre libellé.`);
+        }
+        return { label: existing.label, closed: null };
       }
-      // Date d'ouverture (ou de réouverture) : sert à classer les sprints du plus récent au plus ancien.
-      team.sprints[key].openedAt = now().toISOString();
+      let closed = null;
+      if (team.currentSprint && !isClosed(team, team.currentSprint)) {
+        const current = team.sprints[team.currentSprint];
+        current.closedAt = now().toISOString();
+        closed = current.label;
+      }
+      // Date d'ouverture : sert à classer les sprints du plus récent au plus ancien.
+      team.sprints[key] = { label: cleanLabel, comment: '', feelings: {}, openedAt: now().toISOString() };
       team.currentSprint = key;
       save(data);
-      return { label: team.sprints[key].label };
+      return { label: cleanLabel, closed };
+    },
+
+    /** Clôt le sprint en cours : ses votes sont figés et ses résultats deviennent consultables. */
+    async closeSprint(teamName) {
+      const data = load();
+      const team = findTeam(data, teamName);
+      if (!team.currentSprint) throw new StoreError("Aucun sprint n'est ouvert.");
+      const sprint = team.sprints[team.currentSprint];
+      if (isClosed(team, team.currentSprint)) throw new StoreError(`Le sprint « ${sprint.label} » est déjà clos.`);
+      sprint.closedAt = now().toISOString();
+      save(data);
+      return { label: sprint.label, votes: Object.keys(sprint.feelings).length };
     },
 
     /** Enregistre le commentaire global d'un sprint (texte vide = commentaire effacé). */
@@ -199,6 +237,9 @@ export function createStore(storage, { now = () => new Date() } = {}) {
         throw new StoreError("Aucun sprint n'est ouvert : attendez que l'animateur ouvre le sprint.");
       }
       const sprint = findSprint(team, sprintLabel);
+      if (isClosed(team, normalize(sprintLabel))) {
+        throw new StoreError(`Le sprint « ${sprint.label} » est clos : les votes ne sont plus modifiables.`);
+      }
       const value = typeof note === 'string' && note.trim() !== '' ? Number(note) : note;
       if (value === undefined || value === null || value === '') {
         throw new StoreError('Choisissez une note avant de valider.');
@@ -219,7 +260,11 @@ export function createStore(storage, { now = () => new Date() } = {}) {
     async listSprints(teamName) {
       const data = load();
       const team = findTeam(data, teamName);
-      return sortedSprints(team).map(({ key, sprint }) => ({ label: sprint.label, current: key === team.currentSprint }));
+      return sortedSprints(team).map(({ key, sprint }) => ({
+        label: sprint.label,
+        current: key === team.currentSprint,
+        closed: isClosed(team, key),
+      }));
     },
 
     /**
@@ -230,12 +275,15 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       const data = load();
       const team = findTeam(data, teamName);
       const sprint = findSprint(team, sprintLabel);
+      const key = normalize(sprintLabel);
       // Sprint ouvert juste avant (ordre de listSprints) : sert à la tendance (change jauge-humeur-resultats, D1)
       const order = sortedSprints(team);
       const before = order[order.findIndex((entry) => entry.sprint === sprint) + 1];
       return {
-        ...computeResults(sprint, team.scale),
-        previous: before ? { label: before.sprint.label, average: computeResults(before.sprint, team.scale).average } : null,
+        ...computeResults(sprint, team.scale, isClosed(team, key)),
+        previous: before
+          ? { label: before.sprint.label, average: computeResults(before.sprint, team.scale, isClosed(team, before.key)).average }
+          : null,
       };
     },
 
@@ -254,6 +302,7 @@ export function createStore(storage, { now = () => new Date() } = {}) {
           ? {
               label: sprint.label,
               comment: sprint.comment,
+              closed: isClosed(team, team.currentSprint),
               myFeeling: mine ? { note: mine.note, scale: mine.scale, updatedAt: mine.updatedAt } : null,
             }
           : null,

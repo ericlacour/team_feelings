@@ -87,14 +87,39 @@ describe('pilotage — sprint', () => {
     await assert.rejects(store.openSprint('Licorne', '  '), { message: /libellé du sprint est obligatoire/ });
   });
 
-  test('libellé déjà utilisé : le sprint redevient en cours avec ses ressentis', async () => {
+  // Change cloture-sprint : un sprint clos ne peut pas être rouvert
+  test('libellé déjà utilisé par un sprint clos : refusé, sprint en cours inchangé', async () => {
     await store.openSprint('Licorne', 'Sprint 11');
     await store.saveFeeling('Licorne', 'Sprint 11', 'Alice', 3);
     await store.openSprint('Licorne', 'Sprint 12');
-    await store.openSprint('Licorne', 'sprint 11');
+    await assert.rejects(store.openSprint('Licorne', 'sprint 11'),
+      { name: 'StoreError', message: 'Le sprint « Sprint 11 » existe déjà et il est clos : choisissez un autre libellé.' });
     const state = await store.getTeamState('Licorne', 'Alice');
-    assert.equal(state.sprint.label, 'Sprint 11');
-    assert.equal(state.sprint.myFeeling.note, 3);
+    assert.equal(state.sprint.label, 'Sprint 12');
+  });
+
+  test('libellé du sprint en cours ouvert : aucun changement, ressentis et date conservés', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await store.saveFeeling('Licorne', 'Sprint 12', 'Alice', 4);
+    const before = JSON.parse(storage.getItem(DATA_KEY)).teams.licorne.sprints['sprint 12'];
+    assert.deepEqual(await store.openSprint('Licorne', ' SPRINT 12 '), { label: 'Sprint 12', closed: null });
+    const after = JSON.parse(storage.getItem(DATA_KEY)).teams.licorne.sprints['sprint 12'];
+    assert.deepEqual(after, before);
+    assert.equal((await store.getTeamState('Licorne', 'Alice')).sprint.closed, false);
+  });
+
+  test('ouvrir un sprint clôt le sprint en cours encore ouvert', async () => {
+    await store.openSprint('Licorne', 'Sprint 11');
+    assert.deepEqual(await store.openSprint('Licorne', 'Sprint 12'), { label: 'Sprint 12', closed: 'Sprint 11' });
+    const sprints = JSON.parse(storage.getItem(DATA_KEY)).teams.licorne.sprints;
+    assert.equal(sprints['sprint 11'].closedAt, '2026-12-02T10:00:00.000Z');
+    assert.equal(sprints['sprint 12'].closedAt, undefined);
+  });
+
+  test('ouvrir un sprint après une clôture explicite : aucun sprint clos au passage', async () => {
+    await store.openSprint('Licorne', 'Sprint 11');
+    await store.closeSprint('Licorne');
+    assert.deepEqual(await store.openSprint('Licorne', 'Sprint 12'), { label: 'Sprint 12', closed: null });
   });
 
   test('libellé de 30 caractères accepté en entier', async () => {
@@ -223,16 +248,15 @@ describe('résultats — liste des sprints', () => {
     await store.openSprint('Licorne', 'Sprint 1');
     await store.openSprint('Licorne', 'Sprint 2');
     assert.deepEqual(await store.listSprints('Licorne'), [
-      { label: 'Sprint 2', current: true },
-      { label: 'Sprint 1', current: false },
+      { label: 'Sprint 2', current: true, closed: false },
+      { label: 'Sprint 1', current: false, closed: true },
     ]);
   });
 
-  test('un sprint rouvert remonte en tête', async () => {
+  test('sprint en cours clos : signalé en cours et clos', async () => {
     await store.openSprint('Licorne', 'Sprint 1');
-    await store.openSprint('Licorne', 'Sprint 2');
-    await store.openSprint('Licorne', 'sprint 1');
-    assert.deepEqual((await store.listSprints('Licorne')).map((s) => s.label), ['Sprint 1', 'Sprint 2']);
+    await store.closeSprint('Licorne');
+    assert.deepEqual(await store.listSprints('Licorne'), [{ label: 'Sprint 1', current: true, closed: true }]);
   });
 
   test('sprints sans date (données anciennes) placés à la fin, plus récent inséré d\'abord', async () => {
@@ -257,10 +281,12 @@ describe('résultats — calcul', () => {
   });
 
   const vote = (pseudo, note) => store.saveFeeling('Licorne', 'Sprint 12', pseudo, note);
+  // Les résultats chiffrés ne sont renvoyés qu'une fois le sprint clos (change cloture-sprint)
+  const closeAndRead = async () => { await store.closeSprint('Licorne'); return store.getSprintResults('Licorne', 'Sprint 12'); };
 
   test('notes 3, 4, 4, 5 sur 5 : 4 votes, moyenne 4, répartition 0/0/1/2/1', async () => {
     await vote('A', 3); await vote('B', 4); await vote('C', 4); await vote('D', 5);
-    const r = await store.getSprintResults('Licorne', 'Sprint 12');
+    const r = await closeAndRead();
     assert.equal(r.votes, 4);
     assert.equal(r.average, 4);
     assert.deepEqual(r.distribution, [0, 0, 1, 2, 1]);
@@ -270,7 +296,7 @@ describe('résultats — calcul', () => {
 
   test('notes 2, 4, 5 : moyenne 3,67 (affichée 3,7)', async () => {
     await vote('A', 2); await vote('B', 4); await vote('C', 5);
-    const r = await store.getSprintResults('Licorne', 'Sprint 12');
+    const r = await closeAndRead();
     assert.equal(r.average.toFixed(1), '3.7');
   });
 
@@ -292,7 +318,7 @@ describe('résultats — calcul', () => {
     await store.setScale('Licorne', 10);
     await vote('Bob', 4);
     await vote('Carole', 7);
-    const r = await store.getSprintResults('Licorne', 'Sprint 12');
+    const r = await closeAndRead();
     assert.equal(r.average, 7);
     assert.equal(r.convertedCount, 1);
     assert.equal(r.distribution[9], 1);
@@ -305,7 +331,7 @@ describe('résultats — calcul', () => {
     await store.setScale('Licorne', 10);
     await vote('Bob', 1);
     await vote('Carole', 1);
-    const r = await store.getSprintResults('Licorne', 'Sprint 12');
+    const r = await closeAndRead();
     assert.equal(r.average, 3.25);
     assert.equal(r.distribution[7], 1);
     assert.equal(r.distribution[0], 2);
@@ -313,9 +339,9 @@ describe('résultats — calcul', () => {
 
   test('votants triés sans tenir compte de la casse, sans aucune note', async () => {
     await vote('Bob', 1); await vote('alice', 2); await vote('Carole', 5);
-    const r = await store.getSprintResults('Licorne', 'Sprint 12');
+    const r = await closeAndRead();
     assert.deepEqual(r.voters, ['alice', 'Bob', 'Carole']);
-    assert.deepEqual(Object.keys(r).sort(), ['average', 'convertedCount', 'distribution', 'label', 'masked', 'missing', 'previous', 'scale', 'voters', 'votes']);
+    assert.deepEqual(Object.keys(r).sort(), ['average', 'closed', 'convertedCount', 'distribution', 'label', 'masked', 'missing', 'previous', 'scale', 'voters', 'votes']);
     assert.ok(r.voters.every((v) => typeof v === 'string'));
   });
 
@@ -379,6 +405,7 @@ describe('résultats — seuil d\'anonymat', () => {
 
   const vote = (pseudo, note, sprint = 'Sprint 12') => store.saveFeeling('Licorne', sprint, pseudo, note);
   const results = (sprint = 'Sprint 12') => store.getSprintResults('Licorne', sprint);
+  const close = () => store.closeSprint('Licorne');
 
   test('seuil fixé à 3 votes', () => {
     assert.equal(ANONYMITY_MIN, 3);
@@ -387,6 +414,7 @@ describe('résultats — seuil d\'anonymat', () => {
   for (const [count, missing] of [[0, 3], [1, 2], [2, 1]]) {
     test(`${count} vote(s) : ni moyenne ni répartition, ${missing} manquant(s)`, async () => {
       for (let i = 0; i < count; i++) await vote(`P${i}`, 4);
+      await close();
       const r = await results();
       assert.deepEqual(
         { votes: r.votes, average: r.average, distribution: r.distribution, masked: r.masked, missing: r.missing },
@@ -398,6 +426,7 @@ describe('résultats — seuil d\'anonymat', () => {
 
   test('3 votes : moyenne et répartition renvoyées', async () => {
     await vote('A', 3); await vote('B', 4); await vote('C', 5);
+    await close();
     const r = await results();
     assert.deepEqual(
       { average: r.average, distribution: r.distribution, masked: r.masked, missing: r.missing },
@@ -409,6 +438,7 @@ describe('résultats — seuil d\'anonymat', () => {
     await vote('A', 3); await vote('B', 4);
     await store.openSprint('Licorne', 'Sprint 13');
     await vote('A', 3, 'Sprint 13'); await vote('B', 4, 'Sprint 13'); await vote('C', 5, 'Sprint 13');
+    await close();
     const r = await results('Sprint 13');
     assert.deepEqual(r.previous, { label: 'Sprint 12', average: null });
     assert.equal(r.average, 4);
@@ -422,5 +452,130 @@ describe('résultats — seuil d\'anonymat', () => {
     assert.equal(r.convertedCount, 1);
     assert.equal(r.average, null);
     assert.equal(r.distribution, null);
+  });
+});
+
+describe('clôture du sprint (change cloture-sprint)', () => {
+  beforeEach(async () => {
+    await store.joinTeam('Licorne');
+  });
+
+  const vote = (pseudo, note, sprint = 'Sprint 12') => store.saveFeeling('Licorne', sprint, pseudo, note);
+  const results = (sprint = 'Sprint 12') => store.getSprintResults('Licorne', sprint);
+
+  test('clôture du sprint en cours : date posée, sprint toujours en cours, nombre de votes renvoyé', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await vote('Alice', 4); await vote('Bob', 2);
+    assert.deepEqual(await store.closeSprint('Licorne'), { label: 'Sprint 12', votes: 2 });
+    const team = JSON.parse(storage.getItem(DATA_KEY)).teams.licorne;
+    assert.equal(team.sprints['sprint 12'].closedAt, '2026-12-02T10:00:00.000Z');
+    assert.equal(team.currentSprint, 'sprint 12');
+    const state = await store.getTeamState('Licorne', 'Alice');
+    assert.equal(state.sprint.closed, true);
+    assert.equal(state.sprint.myFeeling.note, 4);
+  });
+
+  test('aucun sprint à clore : erreur', async () => {
+    await assert.rejects(store.closeSprint('Licorne'), { name: 'StoreError', message: /Aucun sprint n'est ouvert/ });
+  });
+
+  test('sprint déjà clos : erreur', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await store.closeSprint('Licorne');
+    await assert.rejects(store.closeSprint('Licorne'), { name: 'StoreError', message: 'Le sprint « Sprint 12 » est déjà clos.' });
+  });
+
+  test('vote refusé sur un sprint clos, ressentis inchangés', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await vote('Alice', 4);
+    await store.closeSprint('Licorne');
+    const before = storage.getItem(DATA_KEY);
+    await assert.rejects(vote('Alice', 1),
+      { name: 'StoreError', message: 'Le sprint « Sprint 12 » est clos : les votes ne sont plus modifiables.' });
+    await assert.rejects(vote('Bob', 5), StoreError);
+    assert.equal(storage.getItem(DATA_KEY), before);
+  });
+
+  test('vote refusé sur un ancien sprint (clos par l\'ouverture du suivant)', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await store.openSprint('Licorne', 'Sprint 13');
+    await assert.rejects(vote('Alice', 4, 'sprint 12'), { message: /« Sprint 12 » est clos/ });
+  });
+
+  test('données anciennes : sprint non courant sans closedAt vu comme clos, sprint en cours ouvert', async () => {
+    const data = { teams: { licorne: { name: 'Licorne', scale: 5, currentSprint: 'b', sprints: {
+      a: { label: 'A', comment: '', feelings: {} },
+      b: { label: 'B', comment: '', feelings: {} },
+    } } } };
+    storage.setItem(DATA_KEY, JSON.stringify(data));
+    assert.deepEqual((await store.listSprints('Licorne')).map((s) => [s.label, s.closed]), [['B', false], ['A', true]]);
+    await assert.rejects(vote('Alice', 3, 'A'), { message: /« A » est clos/ });
+    assert.equal((await vote('Alice', 3, 'B')).note, 3);
+  });
+
+  test('commentaire modifiable sur un sprint clos', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await store.closeSprint('Licorne');
+    assert.equal((await store.setComment('Licorne', 'Sprint 12', 'Synthèse de la rétro')).comment, 'Synthèse de la rétro');
+  });
+
+  // Tableau D3 du design : sprint ouvert ou clos, selon le nombre de votes
+  test('sprint ouvert avec 4 votes : ni moyenne ni répartition, votants et conversion renvoyés', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await vote('Alice', 5);
+    await store.setScale('Licorne', 10);
+    await vote('Bob', 3); await vote('Carole', 4); await vote('Dan', 5);
+    const r = await results();
+    assert.deepEqual(
+      { closed: r.closed, votes: r.votes, average: r.average, distribution: r.distribution, masked: r.masked, convertedCount: r.convertedCount },
+      { closed: false, votes: 4, average: null, distribution: null, masked: false, convertedCount: 1 },
+    );
+    assert.deepEqual(r.voters, ['Alice', 'Bob', 'Carole', 'Dan']);
+  });
+
+  test('sprint clos sous le seuil : ni moyenne ni répartition', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await vote('Alice', 5); await vote('Bob', 3);
+    await store.closeSprint('Licorne');
+    const r = await results();
+    assert.deepEqual({ closed: r.closed, average: r.average, distribution: r.distribution, masked: r.masked, missing: r.missing },
+      { closed: true, average: null, distribution: null, masked: true, missing: 1 });
+  });
+
+  test('clôture au seuil : notes 3, 4, 4, 5 sur 5 → moyenne 4 et répartition', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await vote('A', 3); await vote('B', 4); await vote('C', 4); await vote('D', 5);
+    assert.equal((await results()).average, null);
+    await store.closeSprint('Licorne');
+    const r = await results();
+    assert.equal(r.average, 4);
+    assert.deepEqual(r.distribution, [0, 0, 1, 2, 1]);
+  });
+
+  test('sprint clos par l\'ouverture du suivant : résultats chiffrés disponibles', async () => {
+    await store.openSprint('Licorne', 'Sprint 11');
+    await vote('A', 2, 'Sprint 11'); await vote('B', 3, 'Sprint 11'); await vote('C', 4, 'Sprint 11');
+    await store.openSprint('Licorne', 'Sprint 12');
+    assert.equal((await results('Sprint 11')).average, 3);
+  });
+
+  test('sprint choisi encore ouvert : moyenne du précédent connue, la sienne non (pas de tendance)', async () => {
+    await store.openSprint('Licorne', 'Sprint 11');
+    await vote('A', 2, 'Sprint 11'); await vote('B', 3, 'Sprint 11'); await vote('C', 4, 'Sprint 11');
+    await store.openSprint('Licorne', 'Sprint 12');
+    for (const p of ['A', 'B', 'C', 'D', 'E']) await vote(p, 4);
+    const r = await results();
+    assert.equal(r.average, null);
+    assert.deepEqual(r.previous, { label: 'Sprint 11', average: 3 });
+  });
+
+  test('changement d\'échelle après la clôture : mêmes votes recalculés sur 10', async () => {
+    await store.openSprint('Licorne', 'Sprint 12');
+    await vote('A', 5); await vote('B', 5); await vote('C', 1);
+    await store.closeSprint('Licorne');
+    await store.setScale('Licorne', 10);
+    const r = await results();
+    assert.equal(r.average, 7);
+    assert.equal(r.distribution.length, 10);
   });
 });

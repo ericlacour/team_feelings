@@ -6,8 +6,8 @@
   <title>Ressenti d'équipe</title>
   <!-- ?v= : numéro de version à augmenter à chaque livraison, pour que le navigateur ne garde pas d'anciens fichiers en cache
        (le même numéro figure dans l'import de store.js, en tête de app.js). -->
-  <link rel="stylesheet" href="style.css?v=9">
-  <script type="module" src="app.js?v=9"></script>
+  <link rel="stylesheet" href="style.css?v=10">
+  <script type="module" src="app.js?v=10"></script>
   <script>
     // Secours : si app.js ne s'est pas chargé (fichier en cache incompatible, erreur réseau…), on l'explique au lieu d'une page vide.
     window.addEventListener('load', function () {
@@ -69,7 +69,7 @@
       <div class="grille-equipe">
         <!-- Sprint en cours et ressenti : membres et animateur (affiché en premier, voir design D3) -->
         <section id="bloc-ressenti" class="carte" aria-labelledby="titre-ressenti">
-          <p class="surtitre">Sprint en cours</p>
+          <p id="surtitre-ressenti" class="surtitre">Sprint en cours</p>
           <h2 id="titre-ressenti" class="titre-sprint"></h2>
 
           <p id="aucun-sprint" class="message" hidden></p>
@@ -78,6 +78,9 @@
             <p class="commentaire-libelle">Le mot de l'animateur</p>
             <p id="commentaire-lecture-texte"></p>
           </blockquote>
+
+          <!-- Sprint clos : votes figés, note de la personne en lecture seule (change cloture-sprint, D6) -->
+          <p id="sprint-clos" class="message sprint-clos" role="status" hidden></p>
 
           <form id="form-ressenti" novalidate hidden>
             <fieldset class="selecteur-groupe">
@@ -143,7 +146,11 @@
           </form>
 
           <form id="form-sprint" class="reglage" novalidate>
-            <label for="sprint-libelle">Ouvrir un sprint</label>
+            <!-- Bouton de clôture sur la ligne du libellé : aucune hauteur en plus (change cloture-sprint, D5) -->
+            <div class="ligne ligne-sprint-tete">
+              <label for="sprint-libelle">Ouvrir un sprint</label>
+              <button type="button" id="bouton-cloture" class="bouton bouton-cloture">Clore le sprint</button>
+            </div>
             <div class="ligne">
               <input id="sprint-libelle" name="libelle" class="saisie" placeholder="Ex. Sprint 12">
               <button type="submit" class="bouton bouton-principal">Ouvrir</button>
