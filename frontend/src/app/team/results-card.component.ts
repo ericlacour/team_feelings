@@ -59,7 +59,8 @@ import { TeamView } from './team-view';
                   <svg id="resultats-arc" appGauge [scale]="r.scale" [average]="r.average!"></svg>
                   <p class="jauge-centre">
                     <span class="resultats-moyenne"
-                      ><span id="resultats-moyenne">{{ average() }}</span>
+                      ><span id="resultats-moyenne">{{ average() }}</span
+                      >&#32;
                       <span id="resultats-sur" class="resultats-sur">{{
                         m.on(r.scale)
                       }}</span></span

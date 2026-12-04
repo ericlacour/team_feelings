@@ -1,4 +1,5 @@
-/* Règles de base et composants communs, reprises de web/style.css. */
+/* Règles de web/style.css (prototype), reprises telles quelles hors variables (tokens.css). */
+
 *,
 *::before,
 *::after {
@@ -25,16 +26,29 @@ body {
   display: none !important;
 }
 
+.erreur-chargement {
+  max-width: 560px;
+  margin: 40px auto;
+  border-left: 4px solid var(--danger);
+}
+.erreur-chargement p {
+  margin: 0 0 8px;
+}
+
 .page {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 16px 16px 16px;
 }
 
+#vue-connexion {
+  padding-top: 16px;
+}
+
+/* --- Titres --- */
 .entete {
   text-align: center;
   margin-bottom: 32px;
-  padding-top: 16px;
 }
 
 .titre {
@@ -54,6 +68,35 @@ body {
   margin: 0;
 }
 
+/* Rubrique au-dessus d'un titre : petites capitales Cavalier précédées d'un point rouge */
+.surtitre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cavalier);
+}
+.surtitre::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--point);
+}
+
+.titre-sprint {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--violine);
+  margin: 4px 0 14px;
+  overflow-wrap: anywhere;
+}
+
+/* --- Cartes et bandeau --- */
 .carte {
   background: var(--card);
   border: 1px solid var(--border);
@@ -62,6 +105,234 @@ body {
   margin-bottom: 24px;
 }
 
+#form-connexion {
+  max-width: 440px;
+  margin: 0 auto 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.bandeau {
+  background: var(--fond-violine);
+  color: var(--blanc);
+  border-radius: var(--radius-2xl);
+  padding: 24px;
+  margin-bottom: 24px;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+/* --- Vue équipe : sprint en cours d'abord, Pilotage à côté sur grand écran (design D3) --- */
+.grille-equipe {
+  display: grid;
+  gap: 16px;
+}
+.grille-equipe > .carte,
+.grille-equipe > .bandeau {
+  margin-bottom: 0;
+}
+
+/* Grand écran : Sprint puis Résultats à gauche, Pilotage à droite sur toute la hauteur (design D4).
+   La 2e ligne absorbe l'éventuelle hauteur en plus du Pilotage, pour garder Résultats collé au Sprint. */
+@media (min-width: 960px) {
+  .grille-equipe {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'sprint pilotage' 'resultats pilotage';
+    align-items: start;
+    gap: 16px 24px;
+  }
+  #bloc-ressenti {
+    grid-area: sprint;
+  }
+  #bloc-resultats {
+    grid-area: resultats;
+  }
+  #bloc-pilotage {
+    grid-area: pilotage;
+  }
+}
+
+.reglage {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.reglage .ligne {
+  flex-wrap: nowrap;
+}
+.reglage .saisie {
+  flex: 1 1 auto;
+  width: 100%;
+}
+.reglage .saisie-courte {
+  flex: 0 0 88px;
+}
+.reglage .bouton {
+  flex: none;
+  white-space: nowrap;
+}
+
+.compteur {
+  margin: 0;
+  font-size: 12px;
+  color: var(--primary-foreground);
+  opacity: 0.85;
+}
+
+/* Bloc Pilotage compact (change compacter-pilotage) */
+.reglage-en-ligne {
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.message-pilotage:not(:empty) {
+  margin-top: -6px;
+}
+.ligne-commentaire {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.bandeau {
+  gap: 14px;
+  padding: 20px 24px;
+}
+.bandeau-titre {
+  font-size: 18px;
+}
+.bandeau .bouton {
+  padding: 8px 18px;
+}
+.bandeau .saisie {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.bandeau .message {
+  font-size: 12px;
+}
+.bandeau .message:not(:empty) {
+  padding: 2px 10px;
+}
+.bandeau .saisie-zone {
+  min-height: 0;
+}
+
+/* Ligne « Ouvrir un sprint » + bouton « Clore le sprint », compact pour ne pas grandir le Pilotage (change cloture-sprint, D5) */
+.ligne-sprint-tete {
+  justify-content: space-between;
+  align-items: center;
+}
+.bandeau .bouton-cloture {
+  padding: 1px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: transparent;
+  color: var(--primary-foreground);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+.bandeau .bouton-cloture:hover:not(:disabled) {
+  border-color: var(--sable);
+}
+.sprint-clos {
+  color: var(--violine);
+  max-width: 60ch;
+}
+
+.bandeau-titre {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.bandeau label {
+  font-weight: 600;
+}
+.bandeau .message {
+  color: var(--primary-foreground);
+}
+
+/* --- Formulaires --- */
+.champ {
+  display: grid;
+  gap: 6px;
+}
+.champ label {
+  font-weight: 600;
+  color: var(--violine);
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.pile {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.saisie {
+  font: inherit;
+  color: var(--foreground);
+  background: var(--input-background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-full);
+  padding: 11px 18px;
+  min-width: 0;
+  flex: 1 1 200px;
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+.saisie::placeholder {
+  color: var(--muted-foreground);
+}
+.saisie:hover {
+  border-color: var(--sable);
+}
+.saisie:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: var(--halo-champ);
+}
+.saisie:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.saisie-courte {
+  flex: 0 0 96px;
+  text-align: center;
+}
+.saisie-zone {
+  border-radius: var(--radius);
+  resize: vertical;
+  width: 100%;
+  min-height: 64px;
+}
+
+.bandeau .saisie:focus-visible {
+  border-color: var(--sable);
+  box-shadow: 0 0 0 3px var(--sable);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--violine);
+  cursor: pointer;
+}
+.case input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cavalier);
+}
+
+/* --- Boutons --- */
 .bouton {
   font: inherit;
   font-weight: 700;
@@ -84,6 +355,21 @@ body {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+.bouton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.bouton-principal {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
+}
+.bouton-principal:hover {
+  box-shadow: var(--ombre-onglet-actif);
+}
 
 .bouton-secondaire {
   background: var(--card);
@@ -93,4 +379,484 @@ body {
 }
 .bouton-secondaire:hover {
   border-color: var(--sable);
+}
+
+/* Sur fond Violine, le bouton principal s'inverse (fond Page, texte Cavalier) pour rester lisible ; focus en Sable */
+.bandeau .bouton-principal {
+  background: var(--page);
+  border-color: var(--page);
+  color: var(--cavalier);
+}
+.bandeau .bouton-principal:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.bandeau .bouton:focus-visible {
+  outline-color: var(--sable);
+}
+
+/* --- Sélecteur de note (barre d'onglets, onglet actif Violine) --- */
+.selecteur-groupe {
+  border: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.selecteur-groupe legend {
+  font-weight: 700;
+  color: var(--violine);
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.selecteur {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--ombre-onglets);
+}
+
+.selecteur input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.selecteur label {
+  min-width: 44px;
+  text-align: center;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  color: var(--texte-teinte);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition);
+}
+.selecteur label:hover {
+  background: var(--primary-soft);
+  color: var(--cavalier);
+}
+.selecteur input:checked + label {
+  background: var(--violine);
+  color: var(--blanc);
+  box-shadow: var(--ombre-onglet-actif);
+}
+.selecteur input:focus-visible + label {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* --- Barre d'en-tête de la vue équipe --- */
+.barre {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.barre p {
+  margin: 0;
+}
+.barre-equipe {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--violine);
+}
+.barre-utilisateur {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.puce-role {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--cavalier);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* --- Messages --- */
+.message {
+  margin: 0;
+  min-height: 1.5em;
+  font-weight: 600;
+}
+.message:empty {
+  min-height: 0;
+}
+.message.succes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--success-soft);
+  color: var(--texte-teinte);
+}
+.message.succes::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.message-erreur:not(:empty),
+.message.erreur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--danger-soft);
+  color: var(--cavalier);
+}
+.message-erreur:not(:empty)::before,
+.message.erreur::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.bandeau .message.succes {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--primary-foreground);
+}
+
+/* Bouton, note actuelle et message sur une ligne (design D4) */
+.ligne-validation {
+  gap: 10px;
+}
+.ligne-validation .ressenti-actuel,
+.ligne-validation .message {
+  margin: 0;
+}
+
+.ressenti-actuel {
+  display: block;
+  width: fit-content;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--cavalier);
+  font-weight: 700;
+}
+
+.commentaire {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--input-background);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--cavalier);
+}
+.commentaire p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--texte-teinte);
+}
+.commentaire-libelle {
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--cavalier) !important;
+  margin-bottom: 4px !important;
+}
+
+.note-locale {
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* --- Bloc Résultats (animateur) --- */
+.visuellement-cache {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.resultats {
+  padding: 16px 24px;
+}
+.resultats-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.resultats-tete .surtitre {
+  font-size: 11px;
+}
+.saisie-select {
+  flex: 0 1 auto;
+  padding: 4px 32px 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cavalier);
+  max-width: 60%;
+}
+.resultats-vide {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.resultats-attente {
+  display: grid;
+  gap: 4px;
+}
+.resultats-attente p {
+  margin: 0;
+}
+.resultats-attente-message {
+  font-weight: 600;
+  color: var(--violine);
+}
+
+/* Jauge d'humeur, tendance et jetons (change jauge-humeur-resultats, D6) */
+.resultats-corps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 28px;
+}
+.resultats-corps p {
+  margin: 0;
+}
+.resultats-jauge {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.jauge {
+  position: relative;
+  width: 172px;
+}
+.jauge-arc {
+  display: block;
+  width: 172px;
+  height: 96px;
+  overflow: visible;
+}
+.jauge-borne {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--muted-foreground);
+}
+.jauge-centre {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34px;
+  display: grid;
+  justify-items: center;
+  line-height: 1.1;
+}
+.resultats-moyenne {
+  color: var(--violine);
+  white-space: nowrap;
+}
+#resultats-moyenne {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.resultats-sur {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.resultats-votes {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.resultats-conversion {
+  font-size: 11px;
+  color: var(--cavalier);
+  text-align: center;
+}
+
+.resultats-humeur-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.humeur {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 3px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.humeur-visage {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.tendance {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+.tendance-hausse {
+  background: var(--success-soft);
+  color: #1f7a44;
+}
+.tendance-baisse {
+  background: var(--danger-soft);
+  color: #b3201c;
+}
+.tendance-stable {
+  background: var(--page);
+  color: var(--muted-foreground);
+}
+
+.resultats-repartition {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.jetons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 4px;
+}
+.jetons li {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.jetons-pile {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  height: 82px;
+}
+.jeton {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+  animation: jeton-tombe 0.35s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+.jeton-plus {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  color: var(--muted-foreground);
+}
+.jeton-vide {
+  width: 13px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ble);
+}
+.jetons-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes jeton-tombe {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.resultats-votants {
+  margin: 0 !important;
+  font-size: 12px;
+  color: var(--texte-teinte);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding-top: 16px;
+  }
+  .carte,
+  .bandeau {
+    padding: 18px;
+  }
+  .bouton {
+    width: 100%;
+  }
+  .barre .bouton,
+  .reglage .bouton {
+    width: auto;
+  }
+  .barre-equipe {
+    font-size: 18px;
+  }
+  .selecteur {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    border-radius: var(--radius-2xl);
+  }
+  .selecteur label {
+    min-width: 0;
+    padding: 7px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .bouton:hover {
+    transform: none;
+  }
 }
