@@ -1,5 +1,7 @@
 package com.teamfeelings.domain;
 
+import java.util.List;
+
 /**
  * Catalogue des erreurs métier, avec leur message français affiché tel quel par le front. Les
  * textes sont ceux du prototype ({@code web/store.js}) ; {@code %s} est remplacé par l'argument.
@@ -46,6 +48,9 @@ public enum Problem {
 
   /** L'erreur métier correspondante, avec son message final. */
   public DomainException error(Object... args) {
-    return new DomainException(this, args.length == 0 ? template : template.formatted(args));
+    if (!template.contains("%s")) {
+      return new DomainException(this, template, List.of());
+    }
+    return new DomainException(this, template.formatted(args), List.of(args));
   }
 }
