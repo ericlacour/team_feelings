@@ -2,12 +2,12 @@
 
 ## 1. Environnement de développement
 
-- [ ] 1.1 Installer Temurin 25 dans la session et vérifier Docker ou le PostgreSQL local pour les tests du webservice (D2, D6) — vérif : `java -version` affiche 25 ; une base PostgreSQL jetable accepte une connexion
+- [x] 1.1 Installer Temurin 25 dans la session et vérifier Docker ou le PostgreSQL local pour les tests du webservice (D2, D6) — vérif : `java -version` affiche 25 ; une base PostgreSQL jetable accepte une connexion
 - [ ] 1.2 Proposer la mise à jour du script de démarrage de l'environnement `team_feelings` (D6), après avoir exécuté chaque étape à la main — vérif : script approuvé par l'utilisateur ; chaque étape ignorée quand son dossier manque
 
 ## 2. Contrat d'échange (`contract/`)
 
-- [ ] 2.1 Créer `contract/` sur le modèle de `priorisation-epic` : `package.json`, `openapi.yaml` (`getHealth`), schémas `health-response` et `problem`, exemples, `redocly.yaml`, `scripts/validate.mjs` et ses tests, README (D4) — vérif : `npm ci && npm run format:check && npm run validate && npm test` passent ; un exemple faussé est détecté
+- [x] 2.1 Créer `contract/` sur le modèle de `priorisation-epic` : `package.json`, `openapi.yaml` (`getHealth`), schémas `health-response` et `problem`, exemples, `redocly.yaml`, `scripts/validate.mjs` et ses tests, README (D4) — vérif : `npm ci && npm run format:check && npm run validate && npm test` passent ; un exemple faussé est détecté
 
 ## 3. Webservice (`backend/`)
 
