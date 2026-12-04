@@ -35,3 +35,9 @@ app-pilotage-card {
 .connexion-perdue:empty {
   display: none;
 }
+
+/* Nom de l'équipe en titre de niveau 1 (accessibilité), rendu identique au paragraphe du prototype */
+h1.barre-equipe {
+  margin: 0;
+  line-height: normal;
+}

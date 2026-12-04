@@ -1,7 +1,7 @@
 # team_feelings
 Ressenti de l'équipe après un sprint
 
-> **Migration en cours** vers un front Angular, un webservice Java et une base PostgreSQL, partagée par toute l'équipe (même stack que `planning-poker` et `priorisation-epic`). Le prototype `web/` reste **la version à utiliser** jusqu'à la fin de la parité fonctionnelle ; il n'évolue plus fonctionnellement et sera retiré par un change dédié. Étapes : socle technique (fait), parité, déploiement.
+> **Migration en cours** vers un front Angular, un webservice Java et une base PostgreSQL, partagée par toute l'équipe (même stack que `planning-poker` et `priorisation-epic`). Le prototype `web/` reste **la version à utiliser** jusqu'à la fin de la parité fonctionnelle ; il n'évolue plus fonctionnellement et sera retiré par un change dédié. Étapes : socle technique (fait), parité fonctionnelle (faite), déploiement.
 
 ## Organisation du dépôt
 
@@ -78,7 +78,9 @@ Structure : `web/store.js` (données, seul module à remplacer lors de la migrat
 
 ## Nouvelle version (Angular, Java)
 
-Pour l'instant, elle ne fait qu'une chose : la page d'accueil indique si le webservice répond (« Webservice disponible » ou « Webservice injoignable »).
+Mêmes fonctions que le prototype (connexion par pseudo, Pilotage de l'animateur, ressenti, résultats à la clôture), mais les données sont **partagées** : enregistrées par le webservice dans PostgreSQL, elles sont les mêmes sur tous les postes de l'équipe. Chaque écran se met à jour **sans rechargement**, en moins de 2 secondes, quand un autre poste ouvre ou clôt un sprint, modifie le commentaire ou l'échelle, ou vote (WebSocket) ; en cas de coupure, « Connexion perdue, reconnexion en cours… » s'affiche, puis l'écran reprend l'état courant.
+
+**Écarts avec le prototype**, figé jusqu'à son retrait : le pseudo et le nom d'équipe sont limités à 40 caractères dans la nouvelle version seulement, et seule la nouvelle version partage les données entre postes et met les écrans à jour en temps réel.
 
 **Prérequis** : JDK 25, Node 24.15 ou plus, et Docker ou un PostgreSQL local (16 ou plus ; la CI utilise PostgreSQL 17).
 
@@ -110,6 +112,8 @@ Pour l'instant, elle ne fait qu'une chose : la page d'accueil indique si le webs
    npm start
    ```
 
+4. **Utilisation** : ouvrir http://localhost:4200, se connecter avec un pseudo et un nom d'équipe en cochant « Je suis l'animateur », ouvrir un sprint dans le bloc Pilotage. Pour voir le partage entre postes sur une seule machine, ouvrir une **fenêtre de navigation privée** (ou un autre navigateur) et s'y connecter comme membre de la même équipe : son vote apparaît aussitôt dans les Résultats de l'animateur, et l'ouverture, le commentaire, l'échelle ou la clôture faits par l'animateur apparaissent aussitôt chez le membre. Deux onglets d'une même fenêtre partagent la session : ils montrent la même personne.
+
 ### Vérifications avant un push
 
 Contrat, dans `contract/` :
@@ -130,15 +134,37 @@ Front, dans `frontend/` (les tests unitaires vérifient aussi que la charte repr
 npm run lint && npm run format:check && npm test && npm run build:e2e
 ```
 
-Parcours e2e sur Chromium, Firefox et WebKit, après `npx playwright install chromium firefox webkit` :
+E2e du front sur Chromium, Firefox et WebKit, avec un webservice simulé (connexion, webservice injoignable, WebSocket perdu), après `npx playwright install chromium firefox webkit` :
 
 ```bash
 npm run e2e
 ```
 
+**Parcours de bout en bout** (`frontend/e2e-journeys/`) : le vrai webservice et le front construit, sur une base PostgreSQL dédiée, avec deux postes simulés par deux contextes de navigateur. Ils reprennent les vérifications du parcours du prototype (dont l'absence de défilement à 1366 × 600 et 390 × 844) et les scénarios de mise à jour entre postes. La configuration Playwright démarre elle-même le jar (port 8080) et le front construit (port 4301) ; le port 8080 doit donc être libre. Préparation, dans `backend/` puis dans `frontend/` :
+
+```bash
+./mvnw -B package -DskipTests
+```
+
+```bash
+npm run build:e2e
+```
+
+Puis, dans `frontend/`, avec une base vide ou réservée aux parcours (chaque test crée ses propres équipes) :
+
+```bash
+JOURNEYS_DATABASE_URL=postgresql://tf:tf@localhost:5432/team_feelings_e2e npm run e2e:journeys
+```
+
+Avec un Chromium déjà installé (par exemple en session Claude Code dans le cloud), sur ce seul navigateur :
+
+```bash
+PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium JOURNEYS_DATABASE_URL=postgresql://tf:tf@localhost:5432/team_feelings_e2e npm run e2e:journeys -- --project chromium
+```
+
 ### Intégration continue et sécurité
 
-À chaque pull request et à chaque push sur `main` : `ci.yml` (jobs `openspec`, `store` et `e2e` du prototype ; `contract`, `backend` avec PostgreSQL 17 et l'image Docker démarrée sous un UID arbitraire en lecture seule, `frontend` avec l'e2e sur trois navigateurs), `codeql.yml`, `gitleaks.yml`, `dependency-review.yml` (PR seulement) et `actionlint.yml`. Dependabot couvre `/`, `/frontend`, `/contract`, `/backend` (Maven et Docker) et les actions.
+À chaque pull request et à chaque push sur `main` : `ci.yml` (jobs `openspec`, `store` et `e2e` du prototype ; `contract`, `backend` avec PostgreSQL 17 et l'image Docker démarrée sous un UID arbitraire en lecture seule, `frontend` avec l'e2e sur trois navigateurs, `journeys` avec les parcours de bout en bout sur le vrai webservice et PostgreSQL 17), `codeql.yml`, `gitleaks.yml`, `dependency-review.yml` (PR seulement) et `actionlint.yml`. Dependabot couvre `/`, `/frontend`, `/contract`, `/backend` (Maven et Docker) et les actions.
 
 ### Réglages GitHub à activer à la main
 
@@ -147,7 +173,7 @@ Dans *Settings* du dépôt, menu **Advanced Security** :
 1. **Dependabot** : activer *Dependabot alerts* et *Dependabot security updates*.
 2. **Code scanning** : laisser *CodeQL analysis* en configuration avancée (le workflow `codeql.yml`). Si la configuration par défaut est activée, la désactiver, sinon les deux entrent en conflit.
 3. **Secret Protection** (ou *Secret scanning*) : l'activer, puis activer **Push protection**. Un secret détecté se révoque d'abord, puis se retire du dépôt.
-4. **Branches → règle de protection de `main`** : exiger une pull request, et que les contrôles passent avant le merge : `openspec`, `store`, `e2e`, `contract`, `backend`, `frontend`, `Analyze (actions)`, `Analyze (java-kotlin)`, `Analyze (javascript-typescript)`, `Gitleaks`, `Dependency Review` et `actionlint`.
+4. **Branches → règle de protection de `main`** : exiger une pull request, et que les contrôles passent avant le merge : `openspec`, `store`, `e2e`, `contract`, `backend`, `frontend`, `journeys`, `Analyze (actions)`, `Analyze (java-kotlin)`, `Analyze (javascript-typescript)`, `Gitleaks`, `Dependency Review` et `actionlint`.
 
 ## Développement avec OpenSpec
 

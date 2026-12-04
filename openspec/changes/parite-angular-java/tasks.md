@@ -37,7 +37,7 @@
 ## 7. Parcours de bout en bout
 
 - [ ] 7.1 `frontend/e2e-journeys/` et `playwright.journeys.config.ts` : démarrage du jar et du front construit sur une base PostgreSQL ; reprise des vérifications de `tests/e2e/parcours.mjs` (D7) — vérif : parcours verts sur Chromium, Firefox et WebKit, dont « aucun défilement » à 1366 × 600 (animateur le plus chargé, messages affichés) et 390 × 844 (membre et animateur)
-- [ ] 7.2 Parcours à deux postes (deux contextes de navigateur) : ouverture, commentaire, échelle, vote, clôture vus sans rechargement en moins de 2 s ; vote envoyé après la clôture refusé ; coupure puis reprise du WebSocket avec l'état courant (spec `partage-equipe`) — vérif : un test par scénario de `partage-equipe` et par scénario « autre poste » des deltas `ressenti-sprint` et `resultats-sprint`
+- [x] 7.2 Parcours à deux postes (deux contextes de navigateur) : ouverture, commentaire, échelle, vote, clôture vus sans rechargement en moins de 2 s ; vote envoyé après la clôture refusé ; coupure puis reprise du WebSocket avec l'état courant (spec `partage-equipe`) — vérif : un test par scénario de `partage-equipe` et par scénario « autre poste » des deltas `ressenti-sprint` et `resultats-sprint`
 - [ ] 7.3 Job CI `journeys` (PostgreSQL 17, jar, front construit, trois navigateurs) ajouté à `ci.yml` — vérif : job vert sur la PR ; contrôle `journeys` ajouté à la liste du README pour la protection de `main`
 
 ## 8. Documentation et vérification

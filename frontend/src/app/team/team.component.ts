@@ -17,9 +17,9 @@ import { TeamView } from './team-view';
       <section id="vue-equipe" class="vue">
         <header class="barre">
           <div>
-            <p class="barre-equipe" id="equipe-nom">
+            <h1 class="barre-equipe" id="equipe-nom">
               {{ m.team(view.state()?.name ?? session.team) }}
-            </p>
+            </h1>
             <p class="barre-utilisateur">
               <span id="equipe-pseudo">{{ session.pseudo }}</span> ·
               <span id="equipe-role" class="puce-role">{{
