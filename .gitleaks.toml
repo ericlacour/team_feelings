@@ -1,0 +1,5 @@
+# Configuration Gitleaks : règles par défaut, sans exception.
+title = "team_feelings"
+
+[extend]
+useDefault = true

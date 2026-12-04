@@ -1,0 +1,47 @@
+openapi: 3.2.0
+info:
+  title: Team Feelings - REST API
+  version: 1.0.0
+  description: |
+    REST surface of the team_feelings webservice. Same conventions as `priorisation-epic`:
+
+    - Errors are `application/problem+json` (RFC 9457) with a French `detail`.
+    - The contract only evolves by addition. Each change adds its operations and schemas to this
+      file; the live updates of a team (WebSocket) will be described in `asyncapi.yaml`.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+
+servers:
+  - url: http://localhost:8080
+    description: Local development. Deployed URLs come from `apiBaseUrl` in the front's `/config.json`.
+
+security: []
+
+tags:
+  - name: health
+    description: Wake-up probe.
+
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Wake-up and health probe
+      description: Answers 200 as soon as the webservice is ready. Polled by the front to show whether the webservice is reachable.
+      responses:
+        '200':
+          description: The webservice is ready.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/health-response.json'
+
+components:
+  responses:
+    BadRequest:
+      description: Invalid request (French message).
+      content:
+        application/problem+json:
+          schema:
+            $ref: './schemas/problem.json'

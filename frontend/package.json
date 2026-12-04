@@ -1,0 +1,46 @@
+{
+  "name": "team-feelings-frontend",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "node scripts/write-config.mjs --dev && ng serve",
+    "build": "node scripts/write-config.mjs && ng build && node scripts/inject-csp.mjs",
+    "build:e2e": "node scripts/write-config.mjs --dev && ng build --configuration development && node scripts/inject-csp.mjs --dev",
+    "test": "ng test --watch=false --coverage && node --test \"scripts/*.test.mjs\"",
+    "lint": "ng lint",
+    "format:check": "prettier --check .",
+    "e2e": "playwright test"
+  },
+  "private": true,
+  "packageManager": "npm@11.19.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.64.1",
+    "@vitest/coverage-v8": "^5.1.1",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=24.15.0"
+  }
+}

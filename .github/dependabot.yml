@@ -1,4 +1,4 @@
-# Mises à jour des dépendances, comme sur planning-poker : un passage par mois, des PR groupées
+# Mises à jour des dépendances, comme sur planning-poker et priorisation-epic : un passage par mois, des PR groupées
 # et un délai de 7 jours avant de proposer une version tout juste publiée.
 # Les correctifs de sécurité (Dependabot security updates, à activer dans les réglages du dépôt)
 # ne suivent ni ce calendrier ni ce délai.
@@ -16,6 +16,67 @@ updates:
     groups:
       dev-dependances:
         patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "typescript"
+      front-mineures-et-correctifs:
+        update-types: ["minor", "patch"]
+    ignore:
+      # TypeScript ne change de version majeure ou mineure qu'avec un `ng update`.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: npm
+    directory: /contract
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      contrat:
+        patterns: ["*"]
+
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      maven-mineures-et-correctifs:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      temurin:
+        patterns: ["eclipse-temurin*"]
+    ignore:
+      # Pas de changement de version majeure de Java par Dependabot.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

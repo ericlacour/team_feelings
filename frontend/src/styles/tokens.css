@@ -1,0 +1,50 @@
+/* Charte OVIA : variables reprises telles quelles de web/style.css (prototype).
+   scripts/charte.test.mjs vérifie que les deux fichiers gardent les mêmes valeurs. */
+:root {
+  /* Palette OVIA */
+  --violine: #511227;
+  --cavalier: #82072a;
+  --point: #ff2822;
+  --sable: #c8b39f;
+  --ble: #e2d3bf;
+  --page: #f7f2ea;
+  --blanc: #ffffff;
+
+  /* Jetons de rôle (mêmes noms que le portail) */
+  --background: var(--page);
+  --foreground: #000000;
+  --muted-foreground: #555555;
+  --card: var(--blanc);
+  --primary: var(--cavalier);
+  --primary-foreground: #f3e9dc;
+  --primary-soft: #f8e1e8;
+  --border: var(--ble);
+  --input: var(--ble);
+  --input-background: #fbf8f4;
+  --ring: var(--cavalier);
+  --danger: var(--point);
+  --danger-soft: #ffe9e8;
+  --success: #2e9e5b;
+  --success-soft: #e3f5e5;
+  --texte-teinte: #4a3a3f;
+
+  --radius: 14px;
+  --radius-2xl: 22px;
+  --radius-full: 999px;
+
+  --police: Aptos, 'Aptos Display', Arial, Helvetica, sans-serif;
+
+  --ombre-survol: 0 16px 32px rgba(81, 18, 39, 0.16);
+  --ombre-onglets: 0 4px 14px rgba(81, 18, 39, 0.07);
+  --ombre-onglet-actif: 0 6px 16px rgba(81, 18, 39, 0.28);
+  --halo-champ: 0 0 0 4px rgba(255, 40, 34, 0.16);
+  --filet-signature: linear-gradient(
+    90deg,
+    var(--violine) 0%,
+    var(--cavalier) 70%,
+    var(--point) 100%
+  );
+  --fond-violine: linear-gradient(180deg, #5c1631 0%, var(--violine) 45%, #3d0c1e 100%);
+
+  --transition: 0.18s ease;
+}

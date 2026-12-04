@@ -1,5 +1,6 @@
-# CI : specs OpenSpec, tests de la couche données et parcours navigateur, à chaque push sur main et sur chaque pull request.
-# Même organisation que le projet planning-poker (un job par vérification, annulation des exécutions dépassées).
+# CI : specs OpenSpec, prototype (couche données et parcours navigateur), puis contrat, webservice et front
+# de la nouvelle version, à chaque push sur main et sur chaque pull request. Aucun déploiement ici.
+# Même organisation que planning-poker et priorisation-epic (un job par dossier, annulation des exécutions dépassées).
 name: CI
 
 on:
@@ -65,4 +66,114 @@ jobs:
         with:
           name: e2e-captures
           path: captures/
+          retention-days: 7
+
+  # Contrat d'échange (contract/) : format, validation OpenAPI et JSON Schema, exemples
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: contract
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: contract/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run validate
+      - run: npm test
+
+  # Webservice (backend/) : Spotless, Error Prone, tests sur PostgreSQL 17, JaCoCo, puis image Docker démarrée et sondée
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: team_feelings
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d team_feelings"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      # Tests avec Testcontainers (PostgreSQL 17), comme sur un poste avec Docker.
+      - run: ./mvnw -B verify
+      - name: Image Docker
+        run: docker build -t team-feelings-api:ci .
+      - name: L'image démarre sous un UID arbitraire, en lecture seule hors /tmp, avec des journaux JSON
+        run: |
+          docker run -d --name api --read-only --tmpfs /tmp -u 54321:0 --network host \
+            -e PORT=9090 \
+            -e DATABASE_URL=postgresql://ci:ci@localhost:5432/team_feelings \
+            team-feelings-api:ci
+          for _ in $(seq 1 60); do
+            if curl -sf http://localhost:9090/api/health; then
+              docker logs api 2>&1 | jq -se 'length > 0 and all(has("@timestamp"))' > /dev/null
+              exit $?
+            fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
+
+  # Front (frontend/) : lint, format, tests avec seuils de couverture, build, e2e sur Chromium, Firefox et WebKit
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      # Tests unitaires avec les seuils de couverture (80 % des lignes, 70 % des branches) et charte comparée au prototype.
+      - run: npm test
+      - name: Build de production
+        run: npm run build
+        env:
+          API_BASE_URL: https://api.example.invalid
+      - name: Build e2e
+        run: npm run build:e2e
+        env:
+          API_BASE_URL: http://127.0.0.1:4310
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run e2e
+      - name: Traces des e2e en échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-e2e-results
+          path: frontend/test-results/
           retention-days: 7
